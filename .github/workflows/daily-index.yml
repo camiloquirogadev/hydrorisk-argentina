@@ -5,10 +5,8 @@ name: Índice diario
 # proyecto del plan gratis por inactividad.
 
 on:
-  # Pausado hasta restaurar Supabase y cargar el secreto DATABASE_URL: sin eso
-  # falla todos los días. Para activarlo, descomentar las dos líneas de abajo.
-  # schedule:
-  #   - cron: "0 9 * * *"   # 06:00 hora argentina
+  schedule:
+    - cron: "0 9 * * *"   # 06:00 hora argentina
   workflow_dispatch:
 
 concurrency:
