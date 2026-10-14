@@ -17,8 +17,8 @@ export default function App() {
   const [selected, setSelected] = useState<SelectedDept | null>(null);
   const [mode, setMode] = useState<DataMode>("sample");
   const [coverage, setCoverage] = useState<{ withData: number; total: number } | null>(null);
-  const [showRisk, setShowRisk] = useState(true);
-  const [showEnso, setShowEnso] = useState(false);
+  const [showRisk, setShowRisk] = useState(false);
+  const [showEnso, setShowEnso] = useState(true);
   const [showBorders, setShowBorders] = useState(true);
   const [opacity, setOpacity] = useState(0.65);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -215,7 +215,7 @@ export default function App() {
           )}
         </div>
 
-        <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+        <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} mode={mode} />
       </div>
     </div>
   );
