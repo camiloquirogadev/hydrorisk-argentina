@@ -84,6 +84,28 @@ def _split_rain(loc, now_utc):
     return s(max(0, b - 24), b), s(max(0, b - 72), b), s(b, b + 24)
 
 
+def _get_with_retries(client: httpx.Client, url: str, params: dict, tries: int = 4):
+    """GET con reintentos: cortes de red (timeouts, TLS) y límite por minuto (429).
+
+    Desde las máquinas compartidas de GitHub Actions los cortes puntuales son
+    comunes; se reintenta esperando 15, 30 y 60 s (o un minuto entero si es 429).
+    """
+    for attempt in range(tries):
+        last = attempt == tries - 1
+        try:
+            r = client.get(url, params=params)
+        except httpx.TransportError:
+            if last:
+                raise
+            time.sleep(15 * 2 ** attempt)
+            continue
+        if r.status_code == 429 and not last:
+            time.sleep(60)  # se pasó el límite por minuto: esperar uno entero
+            continue
+        return r
+    return r
+
+
 def fetch_nodes(nodes: np.ndarray, url: str = FORECAST_URL) -> np.ndarray:
     """Lluvia (24 h, 72 h, pronóstico) por nodo. (n, 3) en mm."""
     now_utc = datetime.now(timezone.utc)
@@ -97,11 +119,7 @@ def fetch_nodes(nodes: np.ndarray, url: str = FORECAST_URL) -> np.ndarray:
                 "hourly": "precipitation", "past_days": 3, "forecast_days": 2,
                 "timezone": "auto",
             }
-            for attempt in range(4):
-                r = client.get(url, params=params)
-                if r.status_code != 429:
-                    break
-                time.sleep(60)  # se pasó el límite por minuto: esperar uno entero
+            r = _get_with_retries(client, url, params)
             r.raise_for_status()
             if i + CHUNK < len(nodes):
                 time.sleep(PAUSE_S)
