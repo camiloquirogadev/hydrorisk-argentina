@@ -93,6 +93,8 @@ Y en cada geometría/registro: `source`, `source_url`, `retrieved_at`.
 - [ ] Cuencas (SSRH/IGN) — opcional para v0.1
 - [x] DEM: Copernicus GLO-90 (90 m), teselas de AWS Open Data
 - [x] Población: WorldPop 2020, 1 km, ajustado a ONU
+- [x] Clima de referencia: WorldClim 2.1, BIO12 (precipitación media anual), 2,5'
+- [x] Cobertura del suelo: MapBiomas Argentina colección 2 (1985 y 2024), CC BY-SA
 - [ ] Probar una llamada a Open-Meteo con un centroide de ejemplo
 - [ ] Verificar CRS de cada capa y anotar licencia/fecha
 

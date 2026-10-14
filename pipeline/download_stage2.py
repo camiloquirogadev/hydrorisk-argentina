@@ -4,6 +4,7 @@
 - waterways.geojson      ríos permanentes del IGN (WFS)
 - dem_tiles/*.tif        Copernicus GLO-90 (90 m), solo las teselas de 1° que tocan el país
 - population.tif         WorldPop 2020, 1 km, ajustado a ONU
+- bio12.tif              WorldClim 2.1, precipitación media anual (BIO12), 2,5'
 
 Es idempotente: lo que ya está bajado se saltea. No necesita la base de datos.
 """
@@ -25,6 +26,11 @@ POPULATION_URL = (
     "https://data.worldpop.org/GIS/Population/Global_2000_2020_1km_UNadj/2020/ARG/"
     "arg_ppp_2020_1km_Aggregated_UNadj.tif"
 )
+
+WORLDCLIM_URL = "https://geodata.ucdavis.edu/climate/worldclim/2_1/base/wc2.1_2.5m_bio.zip"
+WORLDCLIM_MEMBER = "wc2.1_2.5m_bio_12.tif"
+# Recorte a Argentina continental e insular (con margen), en grados.
+ARG_BOUNDS = (-74.5, -56.0, -25.0, -21.0)
 
 TIMEOUT = httpx.Timeout(120.0)
 
@@ -134,10 +140,37 @@ def population(client):
         raise RuntimeError(f"No se encontró {POPULATION_URL}")
 
 
+def worldclim(client):
+    """BIO12 de WorldClim 2.1: baja el zip de 19 variables y se queda con una."""
+    import rasterio
+    from rasterio.windows import from_bounds
+
+    if config.BIO12_FILE.exists():
+        print("bio12.tif: ya está.")
+        return
+    zpath = config.DATA_DIR / "wc2.1_2.5m_bio.zip"
+    if not zpath.exists():
+        print("Bajando WorldClim 2.1 bioclimáticas (2,5', ~660 MB)...")
+        if not _download_retry(client, WORLDCLIM_URL, zpath):
+            raise RuntimeError(f"No se encontró {WORLDCLIM_URL}")
+    with rasterio.open(f"/vsizip/{zpath.as_posix()}/{WORLDCLIM_MEMBER}") as src:
+        win = from_bounds(*ARG_BOUNDS, transform=src.transform)
+        data = src.read(1, window=win)
+        profile = src.profile | {
+            "height": data.shape[0], "width": data.shape[1],
+            "transform": src.window_transform(win), "compress": "deflate",
+        }
+    with rasterio.open(config.BIO12_FILE, "w", **profile) as dst:
+        dst.write(data, 1)
+    zpath.unlink()  # las otras 18 variables no se usan
+    print(f"Escrito {config.BIO12_FILE}.")
+
+
 if __name__ == "__main__":
     config.DATA_DIR.mkdir(parents=True, exist_ok=True)
-    steps = sys.argv[1:] or ["departments", "rivers", "dem", "population"]
+    steps = sys.argv[1:] or ["departments", "rivers", "dem", "population", "worldclim"]
     with httpx.Client(timeout=TIMEOUT, follow_redirects=True) as client:
         for step in steps:
             {"departments": departments, "rivers": rivers,
-             "dem": dem_tiles, "population": population}[step](client)
+             "dem": dem_tiles, "population": population,
+             "worldclim": worldclim}[step](client)

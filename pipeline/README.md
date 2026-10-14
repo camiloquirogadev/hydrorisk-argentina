@@ -31,12 +31,17 @@ data/
 ```bash
 # Etapa 2 — una sola vez (o cuando cambian las capas base). No necesita la base.
 python download_stage2.py            # ~3 GB
-python static_factors.py             # ~25 min, escribe data/static_factors.csv
+python static_factors.py             # ~1 h (flujo D8, 4 procesos), escribe data/static_factors.csv
+python static_factors.py --vectorial # proximidad (POSGAR) y BIO12 sin rehacer el D8
+python landcover.py                  # cobertura MapBiomas 1985-2024 (lectura remota)
 python static_factors.py --to-db     # igual, y sube department_static_factors
 
 # Diario (lo corre GitHub Actions, ver .github/workflows/daily-index.yml)
 python stage1_rainfall.py --weather-only   # lluvia por departamento
 python compute_index.py                    # índice con todos los factores
+
+# Pesos del índice (AHP): imprime la matriz, los pesos y la consistencia
+python ahp.py
 
 # Calibración (cuando haya data/flood_events.csv)
 python calibrate.py
@@ -45,6 +50,7 @@ python calibrate.py
 python export_frontend.py
 python export_rivers.py      # ríos simplificados (rios.geojson, ~4 MB)
 python export_provinces.py   # límites provinciales (provincias.geojson)
+python export_profiles.py    # perfiles longitudinales de ríos (perfiles.json)
 ```
 
 `static_factors.py` procesa un departamento por vez: recorta solo las teselas

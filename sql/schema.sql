@@ -25,6 +25,10 @@ CREATE TABLE IF NOT EXISTS department_static_factors (
     pct_area_near_water DOUBLE PRECISION,   -- % de área cerca de cursos de agua
     elevation_mean      DOUBLE PRECISION,
     slope_mean          DOUBLE PRECISION,   -- grados
+    pct_depression      DOUBLE PRECISION,   -- % del área en depresiones > 1 m (anegamiento)
+    bio12_mm            DOUBLE PRECISION,   -- precipitación media anual, WorldClim 2.1
+    pct_urban           DOUBLE PRECISION,   -- % de área urbana (MapBiomas, 2024)
+    woody_loss_pp       DOUBLE PRECISION,   -- pérdida de leñosas nativas 1985-2024 (pp)
     population_exposed  DOUBLE PRECISION,
     source              TEXT,
     computed_at         TIMESTAMPTZ DEFAULT now()
@@ -54,6 +58,8 @@ CREATE TABLE IF NOT EXISTS risk_assessments (
     waterway_score  DOUBLE PRECISION,
     slope_score     DOUBLE PRECISION,
     exposure_score  DOUBLE PRECISION,
+    ponding_score   DOUBLE PRECISION,       -- anegamiento (depresiones del terreno)
+    landcover_score DOUBLE PRECISION,       -- cobertura del suelo (MapBiomas)
     total_score     DOUBLE PRECISION,
     risk_level      TEXT,                   -- bajo | moderado | alto | critico
     explanation     JSONB,                  -- variables usadas, faltantes, fuentes
@@ -96,3 +102,32 @@ CREATE TABLE IF NOT EXISTS ingestion_runs (
     records_saved     INTEGER,
     error_message     TEXT
 );
+
+-- ---------------------------------------------------------------------------
+-- Seguridad (igual que migrations_003_seguridad.sql)
+-- ---------------------------------------------------------------------------
+-- Cierra la API REST pública de Supabase sobre las tablas del proyecto.
+--
+-- Supabase expone el esquema public por PostgREST. Sin RLS, el rol anon (la
+-- clave publicable, que es pública por diseño) puede leer, modificar y borrar
+-- todo. Este proyecto no usa esa API: el backend y el pipeline se conectan
+-- directo a Postgres como el dueño de las tablas, que no queda alcanzado por
+-- RLS. Por eso alcanza con activar RLS sin políticas y quitar los permisos.
+
+DO $$
+DECLARE t text;
+BEGIN
+    FOREACH t IN ARRAY ARRAY[
+        'departments', 'waterways', 'department_static_factors',
+        'weather_by_department', 'risk_assessments', 'data_sources',
+        'ingestion_runs'
+    ] LOOP
+        EXECUTE format('ALTER TABLE public.%I ENABLE ROW LEVEL SECURITY', t);
+        EXECUTE format('REVOKE ALL ON TABLE public.%I FROM anon, authenticated', t);
+    END LOOP;
+END $$;
+
+-- Que las tablas y secuencias que se creen en el futuro tampoco nazcan abiertas.
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON TABLES FROM anon, authenticated;
+ALTER DEFAULT PRIVILEGES IN SCHEMA public REVOKE ALL ON SEQUENCES FROM anon, authenticated;
+REVOKE ALL ON ALL SEQUENCES IN SCHEMA public FROM anon, authenticated;

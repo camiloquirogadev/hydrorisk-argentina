@@ -1,53 +1,29 @@
-"""Etapa 1: índice real basado SOLO en lluvia (Open-Meteo), sin descargas.
+"""Lluvia diaria por departamento (Open-Meteo, interpolada por IDW).
 
-Consulta lluvia por centroide de departamento (en lotes), guarda las
-observaciones y calcula un índice con la lluvia real; los demás factores se
-marcan como "datos insuficientes" (confianza baja). Reemplaza los puntajes de
-ejemplo por dato real medible. La Etapa 2 (DEM, población) completa el resto.
+La lluvia sale de rain_idw.py: una grilla de nodos de Open-Meteo sobre el país,
+interpolada por IDW y promediada dentro de cada departamento. Guarda las
+observaciones en weather_by_department.
 
-No usa geopandas/pandas: solo httpx + SQLAlchemy + PostGIS.
+Con --weather-only (lo que corre a diario) solo guarda la lluvia y el índice
+lo arma compute_index.py con todos los factores. Sin esa opción además guarda
+un índice de respaldo basado solo en lluvia, para cuando todavía no hay
+factores estáticos cargados.
+
+No usa geopandas/pandas: solo httpx, numpy, shapely y SQLAlchemy.
 """
 import json
 import os
 import sys
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
-import httpx
 from sqlalchemy import create_engine, text
 
 import config  # carga .env y expone NORM, WEIGHTS, classify, MODEL_VERSION
 from normalize import normalize_field
+from rain_idw import rain_by_department
 
 engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
 FORECAST_URL = os.getenv("OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast")
-CHUNK = 50
-TIMEOUT = httpx.Timeout(40.0)
-
-
-def fetch_chunk(client, coords):
-    lats = ",".join(f"{lat:.4f}" for _, lat, lon in coords)
-    lons = ",".join(f"{lon:.4f}" for _, lat, lon in coords)
-    r = client.get(FORECAST_URL, params={
-        "latitude": lats, "longitude": lons,
-        "hourly": "precipitation", "past_days": 3, "forecast_days": 2,
-        "timezone": "auto",
-    })
-    r.raise_for_status()
-    data = r.json()
-    return data if isinstance(data, list) else [data]
-
-
-def split_rain(loc, now_utc):
-    off = loc.get("utc_offset_seconds", 0)
-    key = (now_utc + timedelta(seconds=off)).strftime("%Y-%m-%dT%H:00")
-    times = loc["hourly"]["time"]
-    precs = loc["hourly"]["precipitation"]
-    b = next((i for i, t in enumerate(times) if t >= key), len(times))
-
-    def s(a, c):
-        return round(sum(x for x in precs[a:c] if x is not None), 2)
-
-    return s(max(0, b - 24), b), s(max(0, b - 72), b), s(b, b + 24)
 
 
 def start_run(source: str) -> int:
@@ -72,62 +48,51 @@ def finish_run(run_id: int, status: str, received: int = 0,
 
 def run(weather_only: bool = False):
     with engine.connect() as conn:
-        deps = conn.execute(text(
-            "SELECT id, ST_Y(centroid) AS lat, ST_X(centroid) AS lon FROM departments"
-        )).all()
-    coords = [(d.id, d.lat, d.lon) for d in deps]
-    print(f"Departamentos: {len(coords)}")
+        dep_ids = {r.id for r in conn.execute(text("SELECT id FROM departments"))}
+    print(f"Departamentos en la base: {len(dep_ids)}")
 
     now_utc = datetime.now(timezone.utc)
-    weather_rows, risk_rows = [], []
+    rain = {k: v for k, v in rain_by_department(url=FORECAST_URL).items() if k in dep_ids}
 
-    with httpx.Client(timeout=TIMEOUT) as client:
-        for i in range(0, len(coords), CHUNK):
-            chunk = coords[i:i + CHUNK]
-            locs = fetch_chunk(client, chunk)
-            for (dep_id, _, _), loc in zip(chunk, locs):
-                r24, r72, fc = split_rain(loc, now_utc)
-                weather_rows.append({
-                    "id": dep_id, "ts": now_utc, "r24": r24, "r72": r72, "fc": fc,
-                })
-                rain = normalize_field(r72, config.NORM["rain_72h_mm"])
-                total = round(rain if rain is not None else 0.0, 1)
-                missing = ["hand", "waterway", "slope", "exposure"]
-                explanation = {
-                    "scores": {"rain": rain, "hand": None, "waterway": None,
-                               "slope": None, "exposure": None},
-                    "weights": config.WEIGHTS,
-                    "missing": missing,
-                    "confidence": "baja",
-                    "sources": {"rain": "open-meteo"},
-                    "note": "Etapa 1: índice basado solo en lluvia. Factores estáticos "
-                            "(HAND, pendiente, proximidad, exposición) pendientes de la Etapa 2.",
-                }
-                risk_rows.append({
-                    "id": dep_id, "ts": now_utc, "rain": rain, "total": total,
-                    "level": config.classify(total),
-                    "expl": json.dumps(explanation, ensure_ascii=False),
-                    "mv": config.MODEL_VERSION,
-                })
-            print(f"  lote {i // CHUNK + 1}: {len(risk_rows)} deptos procesados")
+    weather_rows, risk_rows = [], []
+    for dep_id, (r24, r72, fc) in rain.items():
+        weather_rows.append({"id": dep_id, "ts": now_utc, "r24": r24, "r72": r72, "fc": fc})
+        if weather_only:
+            continue
+        score = normalize_field(r72, config.NORM["rain_72h_mm"])
+        total = round(score if score is not None else 0.0, 1)
+        explanation = {
+            "scores": {"rain": score},
+            "weights": config.WEIGHTS,
+            "missing": [k for k in config.WEIGHTS if k != "rain"],
+            "confidence": "baja",
+            "sources": {"rain": "open-meteo (IDW)"},
+            "note": "Índice de respaldo basado solo en lluvia: todavía no hay "
+                    "factores estáticos cargados.",
+        }
+        risk_rows.append({
+            "id": dep_id, "ts": now_utc, "rain": score, "total": total,
+            "level": config.classify(total),
+            "expl": json.dumps(explanation, ensure_ascii=False),
+            "mv": config.MODEL_VERSION,
+        })
 
     with engine.begin() as conn:
         conn.execute(text(
             "INSERT INTO weather_by_department "
             "(department_id, observed_at, rain_24h_mm, rain_72h_mm, rain_forecast_mm, api_source) "
-            "VALUES (:id, :ts, :r24, :r72, :fc, 'open-meteo')"
+            "VALUES (:id, :ts, :r24, :r72, :fc, 'open-meteo (IDW)')"
         ), weather_rows)
-        # Con los factores estáticos cargados, el índice lo arma compute_index.py.
-        if not weather_only:
+        if risk_rows:
             conn.execute(text(
                 "INSERT INTO risk_assessments "
                 "(department_id, calculated_at, rain_score, total_score, risk_level, explanation, model_version) "
                 "VALUES (:id, :ts, :rain, :total, :level, cast(:expl as jsonb), :mv)"
             ), risk_rows)
 
-    saved = "clima solo" if weather_only else f"{len(risk_rows)} índices"
+    saved = "solo clima" if weather_only else f"{len(risk_rows)} índices de respaldo"
     print(f"Listo: {len(weather_rows)} obs de clima ({saved}).")
-    return len(coords), len(risk_rows)
+    return len(dep_ids), len(weather_rows)
 
 
 def main():

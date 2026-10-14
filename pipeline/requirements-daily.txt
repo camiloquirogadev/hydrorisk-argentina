@@ -1,6 +1,7 @@
 # Dependencias mínimas de la corrida diaria (stage1_rainfall.py + compute_index.py).
 # Sin GDAL: los factores estáticos ya están en la base.
 httpx>=0.27
+shapely>=2.0
 numpy>=1.26
 pandas>=2.1
 psycopg[binary]>=3.2

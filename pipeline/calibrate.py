@@ -32,9 +32,9 @@ import pandas as pd
 from scipy.optimize import minimize
 
 import config
-from normalize import normalize_field
+from normalize import landcover_score, normalize_field
 
-STATIC = ["hand", "waterway", "slope", "exposure"]
+STATIC = ["hand", "waterway", "slope", "exposure", "ponding", "landcover"]
 EVENTS_FILE = config.DATA_DIR / "flood_events.csv"
 REPORT_FILE = config.DATA_DIR / "calibration_report.json"
 
@@ -51,6 +51,10 @@ def _scores(static: pd.DataFrame) -> pd.DataFrame:
         lambda v: normalize_field(v, config.NORM["pct_area_near_water"]))
     out["slope"] = static["slope_mean"].map(lambda v: normalize_field(v, config.NORM["slope_mean"]))
     out["exposure"] = static["population_exposed"].rank(pct=True) * 100.0
+    out["ponding"] = static["pct_depression"].map(
+        lambda v: normalize_field(v, config.NORM["pct_depression"]))
+    out["landcover"] = [landcover_score(u, w, config.NORM) for u, w in
+                        zip(static["pct_urban"], static["woody_loss_pp"])]
     return out
 
 

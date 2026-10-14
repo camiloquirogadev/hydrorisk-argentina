@@ -50,16 +50,21 @@ una alerta oficial, la alerta oficial manda.
 - **DEM (Copernicus GLO-90, 90 m):** es un modelo de superficie (incluye
   edificios y vegetación) y su resolución alcanza para promedios por
   departamento, no para manzanas.
-- **HAND aproximado:** se calcula como elevación menos la del río permanente
-  más cercano en línea recta, no siguiendo el flujo del agua. En zonas sin
-  ríos permanentes cerca (estepa, puna) da valores altos y el factor queda en 0.
-- **Anegamiento en llanura no captado:** 13 departamentos de la pampa
-  deprimida y el oeste bonaerense / este pampeano (Pehuajó, General Villegas,
-  Pinamar, Realicó, Trenel, entre otros) no tienen ríos permanentes a menos
-  de ~25 km y quedan **sin HAND**. Justamente ahí la inundación típica es por
-  anegamiento (agua que se acumula en un terreno casi plano y sin desagüe),
-  no por desborde de ríos. El índice los subestima; mejorarlo requiere un
-  factor de acumulación de flujo o de depresiones del terreno.
+- **Hidrología por ventana:** el flujo D8 se calcula por departamento con un
+  margen de 0,25°. Las cuencas que nacen lejos quedan cortadas en el borde de
+  la ventana; por eso la red de drenaje suma los ríos del IGN.
+- **Depresiones falsas:** el DEM es de superficie; árboles, edificios y
+  terraplenes generan depresiones que no existen en el terreno. Se descartan
+  las de menos de 1 m, pero en ciudades y monte denso puede quedar ruido.
+- **Cobertura del suelo a ~120 m:** MapBiomas se lee en un nivel reducido de
+  su pirámide (no a 30 m). Para porcentajes por departamento alcanza; las
+  manchas urbanas chicas pueden quedar sub o sobrerrepresentadas.
+- **IDW con grilla de 0,5°:** la lluvia interpolada suaviza tormentas muy
+  locales (convectivas) más chicas que la separación entre nodos.
+- **Cuencas cerradas áridas:** la meseta patagónica tiene bajos y lagunas sin
+  salida (por ejemplo Corpen Aike, ~9 % del área) que el factor de
+  anegamiento marca igual que una laguna pampeana. En el índice completo lo
+  compensa la lluvia; en la capa de susceptibilidad geográfica, no.
 - **Límites departamentales simplificados** (georef): suficientes para
   promedios, no para bordes finos.
 - **Población (WorldPop 2020, 1 km):** estimación modelada, no censo oficial fino.

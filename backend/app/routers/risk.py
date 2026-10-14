@@ -6,20 +6,27 @@ from ..schemas import RiskDetail, RiskItem
 
 router = APIRouter(prefix="/api/risk", tags=["risk"])
 
+MAX_AGE = 7  # días: con la corrida diaria, un índice más viejo ya no es vigente
+
 
 @router.get("/departments", response_model=list[RiskItem])
 def risk_all():
-    """Último índice de cada departamento (para el coropleta nacional)."""
+    """Último índice vigente de cada departamento (para el coropleta nacional).
+
+    Un índice de más de MAX_AGE días no se informa: el visor lo muestra como
+    "sin dato" en vez de presentar un cálculo viejo como actual.
+    """
     sql = text("""
         SELECT DISTINCT ON (r.department_id)
                r.department_id, d.name, d.province,
                r.total_score, r.risk_level, r.calculated_at
         FROM risk_assessments r
         JOIN departments d ON d.id = r.department_id
+        WHERE r.calculated_at > now() - make_interval(days => :max_age)
         ORDER BY r.department_id, r.calculated_at DESC
     """)
     with get_engine().connect() as conn:
-        return [dict(row) for row in conn.execute(sql).mappings()]
+        return [dict(row) for row in conn.execute(sql, {"max_age": MAX_AGE}).mappings()]
 
 
 @router.get("/departments/{department_id}", response_model=RiskDetail)
