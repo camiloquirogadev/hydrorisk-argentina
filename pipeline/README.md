@@ -14,34 +14,40 @@ cp ../.env.example ../.env   # completar DATABASE_URL
 > GeoPandas/rasterio traen dependencias nativas (GDAL). En Windows conviene
 > instalarlas vía conda/mamba si pip falla.
 
-## Datos esperados (bajar según docs/data-sources.md)
+## Datos (los baja `download_stage2.py`)
 
 ```
 data/
-├── departamentos.geojson     # IGN
-├── waterways.geojson         # IGN red hidrográfica
-├── dem.tif                   # SRTM/MDE-Ar/Copernicus 30m, recortado a AR
-└── population.tif            # GHS-POP / WorldPop, recortado a AR
+├── departamentos.geojson     # georef / IGN, id = código INDEC
+├── waterways.geojson         # IGN, ríos permanentes (WFS)
+├── dem_tiles/*.tif           # Copernicus GLO-90 (90 m), ~377 teselas de 1°
+├── population.tif            # WorldPop 2020, 1 km, ajustado a ONU
+├── static_factors.csv        # salida de static_factors.py
+└── flood_events.csv          # opcional, para calibrate.py (se arma a mano)
 ```
 
 ## Orden de ejecución
 
 ```bash
-# 1. Cargar departamentos y red hídrica en PostGIS
-python load_departments.py
+# Etapa 2 — una sola vez (o cuando cambian las capas base). No necesita la base.
+python download_stage2.py            # ~3 GB
+python static_factors.py             # ~25 min, escribe data/static_factors.csv
+python static_factors.py --to-db     # igual, y sube department_static_factors
 
-# 2. Calcular raster HAND desde el DEM + drenaje (una vez)
-python hand.py
+# Diario (lo corre GitHub Actions, ver .github/workflows/daily-index.yml)
+python stage1_rainfall.py --weather-only   # lluvia por departamento
+python compute_index.py                    # índice con todos los factores
 
-# 3. Estadística zonal por departamento -> department_static_factors
-python static_factors.py
-
-# 4. Clima por centroide (dinámico, se repite a diario)
-python weather.py
-
-# 5. Combinar en el índice -> risk_assessments
-python compute_index.py
+# Calibración (cuando haya data/flood_events.csv)
+python calibrate.py
 ```
 
-Los pasos 1-3 se corren una sola vez (o cuando cambian las capas base).
-Los pasos 4-5 se automatizan a diario (GitHub Actions).
+`static_factors.py` procesa un departamento por vez: recorta solo las teselas
+del DEM que lo tocan, así la memoria depende del departamento más grande y no
+del país entero. La Antártida se excluye (`config.SKIP_DEPARTMENTS`).
+
+## Corrida diaria en GitHub Actions
+
+El workflow necesita un solo secreto: `DATABASE_URL` (Settings → Secrets and
+variables → Actions). Usar la connection string del pooler de Supabase.
+Correr a diario también evita que Supabase pause el proyecto del plan gratis.

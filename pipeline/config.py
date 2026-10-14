@@ -10,9 +10,13 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 DATA_DIR = Path(os.getenv("DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 DEPARTMENTS_FILE = DATA_DIR / "departamentos.geojson"
 WATERWAYS_FILE = DATA_DIR / "waterways.geojson"
-DEM_FILE = DATA_DIR / "dem.tif"
-HAND_FILE = DATA_DIR / "hand.tif"          # generado por hand.py
+DEM_TILES_DIR = DATA_DIR / "dem_tiles"       # Copernicus GLO-90, teselas de 1°
 POPULATION_FILE = DATA_DIR / "population.tif"
+STATIC_FACTORS_FILE = DATA_DIR / "static_factors.csv"  # generado por static_factors.py
+
+# Departamentos que no se procesan: Antártida Argentina (sin población ni red
+# hídrica relevante, y su DEM pesa más que todo el continente).
+SKIP_DEPARTMENTS = ["94028"]
 
 # --- CRS ---
 CRS_WGS84 = "EPSG:4326"                     # intercambio / almacenamiento

@@ -18,8 +18,8 @@ const SOURCES: [string, string][] = [
   ["Basemap", "IGN Argenmap"],
   ["Lluvia y pronóstico", "Open-Meteo"],
   ["Red hídrica", "IGN"],
-  ["Elevación (DEM) — Etapa 2", "SRTM / MDE-Ar 30 m (a definir)"],
-  ["Población — Etapa 2", "GHSL / WorldPop (a definir)"],
+  ["Elevación (DEM)", "Copernicus GLO-90 (90 m)"],
+  ["Población", "WorldPop 2020 (1 km)"],
 ];
 
 const LEVELS: [RiskLevel, string][] = [

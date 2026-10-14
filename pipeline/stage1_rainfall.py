@@ -9,6 +9,7 @@ No usa geopandas/pandas: solo httpx + SQLAlchemy + PostGIS.
 """
 import json
 import os
+import sys
 from datetime import datetime, timedelta, timezone
 
 import httpx
@@ -69,7 +70,7 @@ def finish_run(run_id: int, status: str, received: int = 0,
             "err": (error or "")[:1000] or None})
 
 
-def run():
+def run(weather_only: bool = False):
     with engine.connect() as conn:
         deps = conn.execute(text(
             "SELECT id, ST_Y(centroid) AS lat, ST_X(centroid) AS lon FROM departments"
@@ -116,13 +117,16 @@ def run():
             "(department_id, observed_at, rain_24h_mm, rain_72h_mm, rain_forecast_mm, api_source) "
             "VALUES (:id, :ts, :r24, :r72, :fc, 'open-meteo')"
         ), weather_rows)
-        conn.execute(text(
-            "INSERT INTO risk_assessments "
-            "(department_id, calculated_at, rain_score, total_score, risk_level, explanation, model_version) "
-            "VALUES (:id, :ts, :rain, :total, :level, cast(:expl as jsonb), :mv)"
-        ), risk_rows)
+        # Con los factores estáticos cargados, el índice lo arma compute_index.py.
+        if not weather_only:
+            conn.execute(text(
+                "INSERT INTO risk_assessments "
+                "(department_id, calculated_at, rain_score, total_score, risk_level, explanation, model_version) "
+                "VALUES (:id, :ts, :rain, :total, :level, cast(:expl as jsonb), :mv)"
+            ), risk_rows)
 
-    print(f"Listo: {len(weather_rows)} obs de clima y {len(risk_rows)} índices guardados.")
+    saved = "clima solo" if weather_only else f"{len(risk_rows)} índices"
+    print(f"Listo: {len(weather_rows)} obs de clima ({saved}).")
     return len(coords), len(risk_rows)
 
 
@@ -130,7 +134,7 @@ def main():
     """Envuelve la corrida para que quede registrada, salga bien o salga mal."""
     run_id = start_run("open-meteo:stage1")
     try:
-        received, saved = run()
+        received, saved = run(weather_only="--weather-only" in sys.argv)
     except Exception as exc:  # noqa: BLE001 — se registra y se vuelve a lanzar
         finish_run(run_id, "error", error=f"{type(exc).__name__}: {exc}")
         raise

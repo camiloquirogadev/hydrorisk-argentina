@@ -47,8 +47,22 @@ una alerta oficial, la alerta oficial manda.
 
 - **Lluvia (Open-Meteo):** se consulta por centroide de departamento. Un solo
   punto no representa la variabilidad interna de deptos grandes.
-- **DEM (SRTM 30 m):** resolución limitada; el HAND derivado hereda ese límite.
-- **Población (GHSL / WorldPop):** estimaciones de raster, no censo oficial fino.
+- **DEM (Copernicus GLO-90, 90 m):** es un modelo de superficie (incluye
+  edificios y vegetación) y su resolución alcanza para promedios por
+  departamento, no para manzanas.
+- **HAND aproximado:** se calcula como elevación menos la del río permanente
+  más cercano en línea recta, no siguiendo el flujo del agua. En zonas sin
+  ríos permanentes cerca (estepa, puna) da valores altos y el factor queda en 0.
+- **Anegamiento en llanura no captado:** 13 departamentos de la pampa
+  deprimida y el oeste bonaerense / este pampeano (Pehuajó, General Villegas,
+  Pinamar, Realicó, Trenel, entre otros) no tienen ríos permanentes a menos
+  de ~25 km y quedan **sin HAND**. Justamente ahí la inundación típica es por
+  anegamiento (agua que se acumula en un terreno casi plano y sin desagüe),
+  no por desborde de ríos. El índice los subestima; mejorarlo requiere un
+  factor de acumulación de flujo o de depresiones del terreno.
+- **Límites departamentales simplificados** (georef): suficientes para
+  promedios, no para bordes finos.
+- **Población (WorldPop 2020, 1 km):** estimación modelada, no censo oficial fino.
 - **Nivel de ríos en tiempo real (INA / SNIH):** **no se usa a escala nacional**;
   la API es inestable y poco documentada. Se reserva para un piloto futuro.
 - **Alertas oficiales:** el SMN no expone una API pública estable de alertas, por

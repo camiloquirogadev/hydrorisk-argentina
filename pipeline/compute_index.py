@@ -63,8 +63,9 @@ def compute():
             "weights": config.WEIGHTS,
             "missing": missing,
             "confidence": "baja" if len(missing) >= 2 else "media",
-            "sources": {"rain": "open-meteo", "hand": "SRTM/IGN",
-                        "waterway": "IGN", "slope": "SRTM", "exposure": "GHSL"},
+            "sources": {"rain": "open-meteo", "hand": "Copernicus GLO-90 + IGN",
+                        "waterway": "IGN", "slope": "Copernicus GLO-90",
+                        "exposure": "WorldPop 2020"},
             "note": "Índice orientativo sin calibrar. No reemplaza alertas oficiales.",
         }
 
