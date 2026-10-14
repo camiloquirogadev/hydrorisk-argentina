@@ -5,8 +5,10 @@ name: Índice diario
 # proyecto del plan gratis por inactividad.
 
 on:
-  schedule:
-    - cron: "0 9 * * *"   # 06:00 hora argentina
+  # Pausado hasta restaurar Supabase y cargar el secreto DATABASE_URL: sin eso
+  # falla todos los días. Para activarlo, descomentar las dos líneas de abajo.
+  # schedule:
+  #   - cron: "0 9 * * *"   # 06:00 hora argentina
   workflow_dispatch:
 
 concurrency:
@@ -23,9 +25,9 @@ jobs:
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
           cache: pip
