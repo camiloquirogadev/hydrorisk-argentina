@@ -17,8 +17,9 @@
  * La lista de ribereños se escribe por código INDEC (no por nombre) para que
  * no dependa de la grafía de la capa del IGN.
  *
- * Evento de referencia: El Niño 2026-27, muy fuerte, con pico pronosticado
- * entre octubre de 2026 y enero de 2027. Ver docs/enso-2026.md.
+ * Evento de referencia: El Niño 2026-27, fuerte a muy fuerte según la NOAA
+ * (CPC, 8/10/2026), con alta probabilidad de seguir hasta enero-marzo de 2027.
+ * Ver docs/enso-2026.md.
  */
 
 export type EnsoTier = "muy_alta" | "alta" | "moderada" | "baja";

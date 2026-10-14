@@ -17,15 +17,29 @@ const WEIGHTS: [string, string][] = [
   ["Pendiente del terreno", "6%"],
 ];
 
-const SOURCES: [string, string][] = [
-  ["Límites y departamentos", "IGN / georef (datos.gob.ar)"],
-  ["Basemap", "IGN Argenmap"],
-  ["Lluvia y pronóstico", "Open-Meteo"],
-  ["Red hídrica", "IGN"],
-  ["Elevación (DEM)", "Copernicus GLO-90 (90 m)"],
-  ["Población", "WorldPop 2020 (1 km)"],
-  ["Clima de referencia", "WorldClim 2.1, BIO12"],
-  ["Cobertura del suelo", "MapBiomas Argentina, colección 2"],
+// Fuente, uso, licencia y enlace. Las licencias CC BY piden citar y enlazar;
+// Copernicus exige además su línea de créditos textual (ver más abajo).
+type Source = { what: string; name: string; url: string; license: string; licenseUrl?: string };
+
+const SOURCES: Source[] = [
+  { what: "Límites y departamentos", name: "IGN · georef (datos.gob.ar)",
+    url: "https://datos.gob.ar/dataset/modernizacion-unidades-territoriales",
+    license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/deed.es" },
+  { what: "Mapa base y red hídrica", name: "Instituto Geográfico Nacional",
+    url: "https://www.ign.gob.ar/", license: "Uso libre citando al IGN" },
+  { what: "Lluvia y pronóstico", name: "Open-Meteo.com", url: "https://open-meteo.com/",
+    license: "CC BY 4.0 · API gratuita solo no comercial",
+    licenseUrl: "https://open-meteo.com/en/terms" },
+  { what: "Elevación (DEM 90 m)", name: "Copernicus DEM GLO-90 (ESA)",
+    url: "https://doi.org/10.5270/ESA-c5d3d65", license: "Licencia ESA, uso libre con créditos" },
+  { what: "Población", name: "WorldPop 2020, 1 km", url: "https://hub.worldpop.org/",
+    license: "CC BY 4.0", licenseUrl: "https://creativecommons.org/licenses/by/4.0/deed.es" },
+  { what: "Clima de referencia", name: "WorldClim 2.1 (Fick y Hijmans, 2017)",
+    url: "https://www.worldclim.org/", license: "Uso académico / no comercial",
+    licenseUrl: "https://www.worldclim.org/about.html" },
+  { what: "Cobertura del suelo", name: "MapBiomas Argentina, colección 2",
+    url: "https://argentina.mapbiomas.org/", license: "CC BY-SA 4.0",
+    licenseUrl: "https://creativecommons.org/licenses/by-sa/4.0/deed.es" },
 ];
 
 const LEVELS: [RiskLevel, string][] = [
@@ -58,13 +72,22 @@ export default function InfoModal({ open, onClose, mode }: Props) {
 
       <h3>El Niño 2026-27</h3>
       <div className="enso-box">
-        Está en curso un evento de <strong>El Niño muy fuerte</strong>, con pico
-        pronosticado entre <strong>octubre de 2026 y enero de 2027</strong>. En
-        primavera-verano la teleconexión deja lluvia muy por encima de lo normal
-        en el Litoral y la región pampeana; en Patagonia y Cuyo la señal es la
-        contraria. Sobre los ríos Paraná, Paraguay y Uruguay se suma la crecida
-        de aguas arriba, que es el mecanismo que suele forzar evacuaciones en
-        el corredor fluvial.
+        Según la NOAA (discusión ENSO del CPC, 8/10/2026), El Niño sigue
+        intensificándose y probablemente se mantenga <strong>fuerte a muy
+        fuerte hasta enero-marzo de 2027</strong>. El SMN prevé lluvias
+        superiores a lo normal entre octubre y diciembre de 2026, con mayor
+        probabilidad en el Litoral (perspectiva trimestral del 30/9/2026). En
+        primavera-verano, El Niño suele dejar más lluvia de lo normal en el
+        Litoral y la región pampeana; sobre los ríos Paraná, Paraguay y Uruguay
+        se suma la crecida de aguas arriba.
+        <span className="enso-src">
+          Fuentes:{" "}
+          <a href="https://www.cpc.ncep.noaa.gov/products/analysis_monitoring/enso_advisory/ensodisc.shtml"
+            target="_blank" rel="noopener noreferrer">NOAA CPC</a>
+          {" · "}
+          <a href="https://www.smn.gob.ar/" target="_blank" rel="noopener noreferrer">SMN</a>
+          {" · "}actualizado el 14/10/2026
+        </span>
       </div>
       <p>
         La capa <em>Susceptibilidad El Niño</em> marca ese contexto por
@@ -139,14 +162,37 @@ export default function InfoModal({ open, onClose, mode }: Props) {
         ))}
       </div>
 
-      <h3>Fuentes de datos</h3>
-      <table className="info-table">
+      <h3>Fuentes y licencias</h3>
+      <table className="info-table sources">
         <tbody>
-          {SOURCES.map(([k, v]) => (
-            <tr key={k}><td>{k}</td><td>{v}</td></tr>
+          {SOURCES.map((s) => (
+            <tr key={s.what}>
+              <td>{s.what}</td>
+              <td>
+                <a href={s.url} target="_blank" rel="noopener noreferrer">{s.name}</a>
+                <span className="lic">
+                  {s.licenseUrl ? (
+                    <a href={s.licenseUrl} target="_blank" rel="noopener noreferrer">{s.license}</a>
+                  ) : (
+                    s.license
+                  )}
+                </span>
+              </td>
+            </tr>
           ))}
         </tbody>
       </table>
+      <p className="credits">
+        Copernicus DEM: © DLR e.V. 2010-2014 and © Airbus Defence and Space
+        GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA;
+        all rights reserved.
+      </p>
+      <p className="credits">
+        Los datos de las fuentes fueron procesados (promedios y puntajes por
+        departamento); los valores del mapa no son los originales. Por las
+        condiciones de WorldClim y de la API gratuita de Open-Meteo, este
+        proyecto es de uso <strong>no comercial</strong>.
+      </p>
 
       <h3>Estado actual y limitaciones</h3>
       <ul className="lims">

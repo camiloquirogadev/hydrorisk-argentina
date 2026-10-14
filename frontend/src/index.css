@@ -243,3 +243,17 @@ body { margin: 0; }
   display: flex; justify-content: space-between; margin: 0 0 6px 38px;
   font-family: var(--font-mono); font-size: 9px; color: var(--muted);
 }
+
+/* Fuentes y licencias */
+.info-table.sources td:first-child { width: 38%; color: var(--muted); }
+.info-table.sources a { color: var(--accent); text-decoration: none; }
+.info-table.sources a:hover { text-decoration: underline; }
+.info-table.sources .lic {
+  display: block; margin-top: 2px;
+  font-family: var(--font-mono); font-size: 10px; color: var(--muted);
+}
+.credits { font-size: 11px; line-height: 1.5; color: var(--muted); margin: 8px 0 0; }
+
+/* Fuente del recuadro de El Niño */
+.enso-src { display: block; margin-top: 6px; font-family: var(--font-mono); font-size: 10px; color: var(--muted); }
+.enso-src a { color: var(--accent); }

@@ -60,6 +60,18 @@ export default function App() {
       },
       center: [-62, -40],
       zoom: 3.4,
+      // Créditos de los datos que se dibujan (las licencias CC BY piden
+      // citarlos donde se muestran; Open-Meteo pide además el enlace).
+      attributionControl: {
+        compact: true,
+        customAttribution: [
+          '<a href="https://open-meteo.com/">Weather data by Open-Meteo.com</a>',
+          '<a href="https://doi.org/10.5270/ESA-c5d3d65">Copernicus DEM © DLR/Airbus, ESA</a>',
+          '<a href="https://hub.worldpop.org/">WorldPop</a>',
+          '<a href="https://argentina.mapbiomas.org/">MapBiomas Argentina</a>',
+          '<a href="https://www.worldclim.org/">WorldClim</a>',
+        ],
+      },
     });
     mapRef.current = map;
     // Acceso desde la consola para depurar; Vite lo elimina en producción.
