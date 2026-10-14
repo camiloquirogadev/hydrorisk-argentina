@@ -21,8 +21,10 @@ export default function App() {
   const [showRisk, setShowRisk] = useState(false);
   const [showEnso, setShowEnso] = useState(true);
   const [showGeo, setShowGeo] = useState(false);
+  const [showRivers, setShowRivers] = useState(false);
   const [geo, setGeo] = useState<Record<string, GeoEntry>>({});
   const [showBorders, setShowBorders] = useState(true);
+  const [showProvinces, setShowProvinces] = useState(true);
   const [opacity, setOpacity] = useState(0.65);
   const [infoOpen, setInfoOpen] = useState(false);
 
@@ -137,6 +139,17 @@ export default function App() {
         source: "deptos",
         paint: { "line-color": "#0d1117", "line-width": 0.4 },
       });
+      // Provincias: unión de los mismos departamentos, así los bordes calzan.
+      map.addSource("provincias", { type: "geojson", data: "/provincias.geojson" });
+      map.addLayer({
+        id: "prov-line",
+        type: "line",
+        source: "provincias",
+        paint: {
+          "line-color": "#0d1117",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1.2, 7, 2.2],
+        },
+      });
 
       const pick = (e: maplibregl.MapLayerMouseEvent) => {
         const f = e.features?.[0];
@@ -184,7 +197,33 @@ export default function App() {
     vis("enso-fill", showEnso);
     vis("geo-fill", showGeo);
     vis("risk-line", showBorders);
-  }, [showRisk, showEnso, showGeo, showBorders, ready]);
+    vis("prov-line", showProvinces);
+
+    // Los ríos (~4 MB) se bajan recién la primera vez que se prende la capa.
+    if (showRivers && !m.getSource("rios")) {
+      m.addSource("rios", { type: "geojson", data: "/rios.geojson" });
+      m.addLayer({
+        id: "rios-minor",
+        type: "line",
+        source: "rios",
+        minzoom: 6,
+        filter: ["!", ["get", "major"]],
+        paint: { "line-color": "#2c6fae", "line-width": 0.7, "line-opacity": 0.8 },
+      });
+      m.addLayer({
+        id: "rios-major",
+        type: "line",
+        source: "rios",
+        filter: ["get", "major"],
+        paint: {
+          "line-color": "#1d5a94",
+          "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 7, 2.2, 10, 3.5],
+        },
+      });
+    }
+    vis("rios-minor", showRivers);
+    vis("rios-major", showRivers);
+  }, [showRisk, showEnso, showGeo, showRivers, showBorders, showProvinces, ready]);
 
   useEffect(() => {
     const m = mapRef.current;
@@ -226,8 +265,12 @@ export default function App() {
             setShowEnso={setShowEnso}
             showGeo={showGeo}
             setShowGeo={setShowGeo}
+            showRivers={showRivers}
+            setShowRivers={setShowRivers}
             showBorders={showBorders}
             setShowBorders={setShowBorders}
+            showProvinces={showProvinces}
+            setShowProvinces={setShowProvinces}
             opacity={opacity}
             setOpacity={setOpacity}
             hasNoData={sinDato > 0 || mode === "live"}

@@ -19,8 +19,12 @@ type Props = {
   setShowEnso: (v: boolean) => void;
   showGeo: boolean;
   setShowGeo: (v: boolean) => void;
+  showRivers: boolean;
+  setShowRivers: (v: boolean) => void;
   showBorders: boolean;
   setShowBorders: (v: boolean) => void;
+  showProvinces: boolean;
+  setShowProvinces: (v: boolean) => void;
   opacity: number;
   setOpacity: (v: number) => void;
   hasNoData: boolean;
@@ -149,10 +153,30 @@ export default function LayersMenu(p: Props) {
             Límites departamentales
           </label>
 
-          <label className="item disabled" title="Se cargan con el pipeline">
-            <input type="checkbox" disabled />
-            Cursos de agua <span className="soon">próximamente</span>
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showProvinces}
+              onChange={(e) => p.setShowProvinces(e.target.checked)}
+            />
+            Límites provinciales
           </label>
+
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showRivers}
+              onChange={(e) => p.setShowRivers(e.target.checked)}
+            />
+            Cursos de agua
+          </label>
+
+          {p.showRivers && (
+            <p className="layer-note">
+              Ríos permanentes del IGN. A escala país, solo los principales;
+              acercate para ver el resto.
+            </p>
+          )}
 
           <div className="basemap-note">Base: IGN Argenmap</div>
         </div>

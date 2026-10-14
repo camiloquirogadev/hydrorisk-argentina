@@ -43,6 +43,8 @@ python calibrate.py
 
 # Exportar la susceptibilidad geográfica al visor (frontend/public/)
 python export_frontend.py
+python export_rivers.py      # ríos simplificados (rios.geojson, ~4 MB)
+python export_provinces.py   # límites provinciales (provincias.geojson)
 ```
 
 `static_factors.py` procesa un departamento por vez: recorta solo las teselas
