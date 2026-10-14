@@ -94,12 +94,15 @@ def _get_with_retries(client: httpx.Client, url: str, params: dict, tries: int =
         last = attempt == tries - 1
         try:
             r = client.get(url, params=params)
-        except httpx.TransportError:
+        except httpx.TransportError as exc:
             if last:
                 raise
-            time.sleep(15 * 2 ** attempt)
+            wait = 15 * 2 ** attempt
+            print(f"    corte de red ({type(exc).__name__}), reintento en {wait} s", flush=True)
+            time.sleep(wait)
             continue
         if r.status_code == 429 and not last:
+            print(f"    429 de Open-Meteo: {r.text[:120]!r}; reintento en 60 s", flush=True)
             time.sleep(60)  # se pasó el límite por minuto: esperar uno entero
             continue
         return r
@@ -119,7 +122,12 @@ def fetch_nodes(nodes: np.ndarray, url: str = FORECAST_URL) -> np.ndarray:
                 "hourly": "precipitation", "past_days": 3, "forecast_days": 2,
                 "timezone": "auto",
             }
+            t0 = time.monotonic()
             r = _get_with_retries(client, url, params)
+            print(f"  lote {i // CHUNK + 1}/{-(-len(nodes) // CHUNK)}: HTTP {r.status_code} "
+                  f"en {time.monotonic() - t0:.1f} s", flush=True)
+            if r.status_code >= 400:
+                print(f"    respuesta: {r.text[:200]!r}", flush=True)
             r.raise_for_status()
             if i + CHUNK < len(nodes):
                 time.sleep(PAUSE_S)

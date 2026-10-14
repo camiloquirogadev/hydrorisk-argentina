@@ -22,6 +22,7 @@ jobs:
         working-directory: pipeline
     env:
       DATABASE_URL: ${{ secrets.DATABASE_URL }}
+      PYTHONUNBUFFERED: "1"   # que el log muestre cada lote apenas termina
     steps:
       - uses: actions/checkout@v5
 
