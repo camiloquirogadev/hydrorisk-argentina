@@ -40,6 +40,9 @@ python compute_index.py                    # índice con todos los factores
 
 # Calibración (cuando haya data/flood_events.csv)
 python calibrate.py
+
+# Exportar la susceptibilidad geográfica al visor (frontend/public/)
+python export_frontend.py
 ```
 
 `static_factors.py` procesa un departamento por vez: recorta solo las teselas

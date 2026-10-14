@@ -1,5 +1,6 @@
 import { RISK_COLORS, RiskLevel } from "../map/riskColors";
 import { ENSO_TIER_COLORS, ENSO_TIER_LABELS, EnsoTier } from "../data/ensoSusceptibility";
+import { GEO_CLASSES } from "../data/geoSusceptibility";
 
 type Props = { open: boolean; onClose: () => void; mode: "sample" | "live" };
 
@@ -88,9 +89,27 @@ export default function InfoModal({ open, onClose, mode }: Props) {
         </tbody>
       </table>
       <p style={{ fontSize: 11.5, color: "#8a7a52", margin: "8px 0 0", fontStyle: "italic" }}>
-        Pesos objetivo. Si falta una variable, su peso se reparte entre las
-        disponibles: en la Etapa 1 la lluvia es la única, así que pesa el 100%.
+        Si a un departamento le falta una variable, su peso se reparte entre las
+        que sí tiene.
       </p>
+
+      <h3>Susceptibilidad geográfica</h3>
+      <p>
+        Es la parte del índice que <strong>no depende de la lluvia</strong>:
+        HAND, proximidad a ríos, pendiente y exposición, con los mismos pesos.
+        Muestra qué departamentos son más propensos a inundarse por su terreno,
+        sus ríos y su población, antes de que llueva. Está calculada con datos
+        reales para 528 departamentos (todos menos la Antártida) y no cambia día
+        a día. Al tocar un departamento se ven los valores de cada factor.
+      </p>
+      <div className="levels">
+        {GEO_CLASSES.map((k) => (
+          <div className="lrow" key={k.min}>
+            <span className="swatch" style={{ background: k.color }} />
+            {k.label}
+          </div>
+        ))}
+      </div>
 
       <h3>Niveles de riesgo</h3>
       <div className="levels">
@@ -121,20 +140,32 @@ export default function InfoModal({ open, onClose, mode }: Props) {
           </li>
         ) : (
           <li>
-            <strong>Etapa 1:</strong> el índice usa <strong>solo lluvia real</strong>{" "}
-            (Open-Meteo). Los factores estáticos —HAND, pendiente, proximidad a
-            cursos de agua y exposición— están pendientes (Etapa 2), por eso la
-            confianza es <strong>baja</strong> y todavía no refleja la
-            vulnerabilidad geográfica.
+            <strong>Datos en vivo:</strong> el índice combina la lluvia del día
+            (Open-Meteo) con los factores geográficos. Se recalcula a diario.
           </li>
         )}
+        <li>
+          <strong>La capa de susceptibilidad geográfica usa datos reales</strong>{" "}
+          aunque el índice esté en modo de ejemplo.
+        </li>
+        <li>
+          <strong>HAND aproximado:</strong> se mide como la altura sobre el río
+          permanente más cercano en línea recta, no siguiendo el recorrido del
+          agua.
+        </li>
+        <li>
+          <strong>Anegamiento en llanura:</strong> 13 departamentos de la pampa
+          (Pehuajó, General Villegas, Pinamar y otros) no tienen ríos
+          permanentes cerca y quedan sin HAND. Ahí la inundación suele ser por
+          agua estancada en terreno plano, que este índice subestima.
+        </li>
         <li>Resolución a nivel departamento: orientativa, no por dirección.</li>
         <li>Índice sin calibrar contra eventos históricos.</li>
         <li>Nivel de ríos en tiempo real (INA) no se usa a escala nacional.</li>
       </ul>
 
       <div className="modelinfo">
-        Modelo v0.1 · {mode === "sample" ? "Datos de ejemplo" : "Etapa 1 (solo lluvia)"} · Geometría IGN · 529 departamentos
+        Modelo v0.1 · {mode === "sample" ? "Índice de ejemplo" : "Índice en vivo"} · Factores geográficos: Copernicus, IGN, WorldPop · 529 departamentos
       </div>
     </aside>
   );

@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { NO_DATA_COLOR, RISK_COLORS, RiskLevel } from "../map/riskColors";
 import { ENSO_TIER_COLORS, ENSO_TIER_LABELS, EnsoTier } from "../data/ensoSusceptibility";
+import { GEO_CLASSES, GEO_NO_DATA } from "../data/geoSusceptibility";
 
 const LEVEL_LABELS: Record<RiskLevel, string> = {
   bajo: "Bajo (0–24)",
@@ -16,6 +17,8 @@ type Props = {
   setShowRisk: (v: boolean) => void;
   showEnso: boolean;
   setShowEnso: (v: boolean) => void;
+  showGeo: boolean;
+  setShowGeo: (v: boolean) => void;
   showBorders: boolean;
   setShowBorders: (v: boolean) => void;
   opacity: number;
@@ -83,6 +86,37 @@ export default function LayersMenu(p: Props) {
           <label className="item">
             <input
               type="checkbox"
+              checked={p.showGeo}
+              onChange={(e) => p.setShowGeo(e.target.checked)}
+            />
+            Susceptibilidad geográfica
+          </label>
+
+          {p.showGeo && (
+            <>
+              <div className="legend-rows">
+                {GEO_CLASSES.map((k) => (
+                  <div className="lrow" key={k.min}>
+                    <span className="swatch" style={{ background: k.color }} />
+                    {k.label}
+                  </div>
+                ))}
+                <div className="lrow">
+                  <span className="swatch" style={{ background: GEO_NO_DATA }} />
+                  Sin dato
+                </div>
+              </div>
+              <p className="layer-note">
+                Terreno, ríos y población, sin la lluvia del día. Datos reales
+                (Copernicus, IGN, WorldPop).
+                {p.showRisk && " Apagá la coropleta para verla."}
+              </p>
+            </>
+          )}
+
+          <label className="item">
+            <input
+              type="checkbox"
               checked={p.showEnso}
               onChange={(e) => p.setShowEnso(e.target.checked)}
             />
@@ -101,7 +135,7 @@ export default function LayersMenu(p: Props) {
               </div>
               <p className="layer-note">
                 Capa de contexto climático, cualitativa. No entra en el índice.
-                {p.showRisk && " Apagá la coropleta para verla."}
+                {(p.showRisk || p.showGeo) && " Apagá las capas de arriba para verla."}
               </p>
             </>
           )}

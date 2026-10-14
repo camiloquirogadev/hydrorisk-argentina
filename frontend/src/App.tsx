@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { fillColorExpression, RiskLevel } from "./map/riskColors";
 import { ensoColorExpression, ensoTier } from "./data/ensoSusceptibility";
+import { geoColorExpression, GeoEntry, GeoFile } from "./data/geoSusceptibility";
 import LayersMenu from "./components/LayersMenu";
 import InfoModal from "./components/InfoModal";
 import DepartmentPanel, { SelectedDept } from "./components/DepartmentPanel";
@@ -19,6 +20,8 @@ export default function App() {
   const [coverage, setCoverage] = useState<{ withData: number; total: number } | null>(null);
   const [showRisk, setShowRisk] = useState(false);
   const [showEnso, setShowEnso] = useState(true);
+  const [showGeo, setShowGeo] = useState(false);
+  const [geo, setGeo] = useState<Record<string, GeoEntry>>({});
   const [showBorders, setShowBorders] = useState(true);
   const [opacity, setOpacity] = useState(0.65);
   const [infoOpen, setInfoOpen] = useState(false);
@@ -60,6 +63,18 @@ export default function App() {
       // capa de contexto, estática y cualitativa, independiente del índice.
       for (const f of geo.features) {
         f.properties.enso_tier = ensoTier(f.properties.department_id);
+      }
+
+      // Susceptibilidad geográfica: archivo estático, no depende del backend.
+      try {
+        const gf: GeoFile = await (await fetch("/geo-susceptibility.json")).json();
+        for (const f of geo.features) {
+          const g = gf.departments[String(f.properties.department_id)];
+          if (g && g.score != null) f.properties.geo_score = g.score;
+        }
+        setGeo(gf.departments);
+      } catch {
+        /* sin archivo: la capa queda en "sin dato" */
       }
 
       let live = false;
@@ -104,6 +119,13 @@ export default function App() {
         paint: { "fill-color": ensoColorExpression as any, "fill-opacity": 0.72 },
       });
       map.addLayer({
+        id: "geo-fill",
+        type: "fill",
+        source: "deptos",
+        layout: { visibility: "none" },
+        paint: { "fill-color": geoColorExpression as any, "fill-opacity": 0.8 },
+      });
+      map.addLayer({
         id: "risk-fill",
         type: "fill",
         source: "deptos",
@@ -130,11 +152,14 @@ export default function App() {
       };
       map.on("click", "risk-fill", pick);
       map.on("click", "enso-fill", pick);
+      map.on("click", "geo-fill", pick);
 
       const hand = (on: boolean) => () =>
         (map.getCanvas().style.cursor = on ? "pointer" : "");
-      map.on("mouseenter", "risk-fill", hand(true));
-      map.on("mouseleave", "risk-fill", hand(false));
+      for (const id of ["risk-fill", "geo-fill", "enso-fill"]) {
+        map.on("mouseenter", id, hand(true));
+        map.on("mouseleave", id, hand(false));
+      }
 
       setReady(true);
     });
@@ -157,8 +182,9 @@ export default function App() {
       m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
     vis("risk-fill", showRisk);
     vis("enso-fill", showEnso);
+    vis("geo-fill", showGeo);
     vis("risk-line", showBorders);
-  }, [showRisk, showEnso, showBorders, ready]);
+  }, [showRisk, showEnso, showGeo, showBorders, ready]);
 
   useEffect(() => {
     const m = mapRef.current;
@@ -198,6 +224,8 @@ export default function App() {
             setShowRisk={setShowRisk}
             showEnso={showEnso}
             setShowEnso={setShowEnso}
+            showGeo={showGeo}
+            setShowGeo={setShowGeo}
             showBorders={showBorders}
             setShowBorders={setShowBorders}
             opacity={opacity}
@@ -208,6 +236,7 @@ export default function App() {
           {selected && (
             <DepartmentPanel
               dept={selected}
+              geo={geo[String(selected.department_id)] ?? null}
               apiUrl={API_URL}
               live={mode === "live"}
               onClose={() => setSelected(null)}

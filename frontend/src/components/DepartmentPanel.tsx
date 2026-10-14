@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { colorForLevel, RiskLevel } from "../map/riskColors";
 import { ensoTier, ENSO_TIER_COLORS, ENSO_TIER_LABELS } from "../data/ensoSusceptibility";
+import { GeoEntry, geoColor, geoLabel } from "../data/geoSusceptibility";
 
 export type SelectedDept = {
   department_id: number;
@@ -49,14 +50,18 @@ function fmtDate(iso: string | null | undefined): string {
     : d.toLocaleString("es-AR", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 
+const fmtNum = (v: number | null, unit: string, digits = 0) =>
+  v == null ? "—" : `${v.toLocaleString("es-AR", { maximumFractionDigits: digits })}${unit}`;
+
 type Props = {
   dept: SelectedDept;
+  geo: GeoEntry | null;
   apiUrl: string;
   live: boolean;
   onClose: () => void;
 };
 
-export default function DepartmentPanel({ dept, apiUrl, live, onClose }: Props) {
+export default function DepartmentPanel({ dept, geo, apiUrl, live, onClose }: Props) {
   const [detail, setDetail] = useState<Detail | null>(null);
   const [weather, setWeather] = useState<Weather | null>(null);
   const [loading, setLoading] = useState(false);
@@ -125,6 +130,43 @@ export default function DepartmentPanel({ dept, apiUrl, live, onClose }: Props) 
         <span className="enso-chip-label">El Niño 2026-27</span>
         {ENSO_TIER_LABELS[tier]}
       </div>
+
+      {geo && (
+        <>
+          <div className="panel-head">
+            Susceptibilidad geográfica:{" "}
+            <span style={{ color: geoColor(geo.score) }}>
+              {geo.score == null ? "sin dato" : `${Math.round(geo.score)} · ${geoLabel(geo.score)}`}
+            </span>
+          </div>
+          <table className="panel-table">
+            <tbody>
+              <tr>
+                <td>Altura sobre el río más cercano (HAND)</td>
+                <td className="v">{geo.raw.hand_m == null ? "sin ríos cerca" : fmtNum(geo.raw.hand_m, " m")}</td>
+              </tr>
+              <tr>
+                <td>Área a menos de 1 km de un río</td>
+                <td className="v">{fmtNum(geo.raw.near_water_pct, " %")}</td>
+              </tr>
+              <tr>
+                <td>Pendiente media</td>
+                <td className="v">{fmtNum(geo.raw.slope_deg, "°", 1)}</td>
+              </tr>
+              <tr>
+                <td>Población</td>
+                <td className="v">{fmtNum(geo.raw.population, "")}</td>
+              </tr>
+            </tbody>
+          </table>
+          {geo.missing.includes("hand") && (
+            <div className="panel-missing">
+              Sin ríos permanentes cerca: si se inunda, suele ser por anegamiento,
+              que este factor no mide.
+            </div>
+          )}
+        </>
+      )}
 
       {loading && <div className="src">Consultando la API…</div>}
 
