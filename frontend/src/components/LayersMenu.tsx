@@ -1,0 +1,128 @@
+import { useState } from "react";
+import { NO_DATA_COLOR, RISK_COLORS, RiskLevel } from "../map/riskColors";
+import { ENSO_TIER_COLORS, ENSO_TIER_LABELS, EnsoTier } from "../data/ensoSusceptibility";
+
+const LEVEL_LABELS: Record<RiskLevel, string> = {
+  bajo: "Bajo (0–24)",
+  moderado: "Moderado (25–49)",
+  alto: "Alto (50–74)",
+  critico: "Crítico (75–100)",
+};
+
+const ENSO_ORDER: EnsoTier[] = ["muy_alta", "alta", "moderada", "baja"];
+
+type Props = {
+  showRisk: boolean;
+  setShowRisk: (v: boolean) => void;
+  showEnso: boolean;
+  setShowEnso: (v: boolean) => void;
+  showBorders: boolean;
+  setShowBorders: (v: boolean) => void;
+  opacity: number;
+  setOpacity: (v: number) => void;
+  hasNoData: boolean;
+};
+
+export default function LayersMenu(p: Props) {
+  const [open, setOpen] = useState(true);
+
+  return (
+    <div className="layers">
+      <button
+        className="layers-head"
+        onClick={() => setOpen(!open)}
+        aria-expanded={open}
+        aria-controls="layers-body"
+      >
+        <h2>Capas</h2>
+        <span className="chev" aria-hidden="true">{open ? "▾" : "▸"}</span>
+      </button>
+
+      {open && (
+        <div className="layers-body" id="layers-body">
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showRisk}
+              onChange={(e) => p.setShowRisk(e.target.checked)}
+            />
+            Riesgo hídrico (coropleta)
+          </label>
+
+          {p.showRisk && (
+            <>
+              <div className="slider">
+                <label htmlFor="opacity-range">Opacidad</label>
+                <input
+                  id="opacity-range"
+                  type="range"
+                  min={0.1}
+                  max={1}
+                  step={0.05}
+                  value={p.opacity}
+                  onChange={(e) => p.setOpacity(Number(e.target.value))}
+                />
+              </div>
+              <div className="legend-rows">
+                {(Object.keys(RISK_COLORS) as RiskLevel[]).map((lvl) => (
+                  <div className="lrow" key={lvl}>
+                    <span className="swatch" style={{ background: RISK_COLORS[lvl] }} />
+                    {LEVEL_LABELS[lvl]}
+                  </div>
+                ))}
+                {p.hasNoData && (
+                  <div className="lrow">
+                    <span className="swatch" style={{ background: NO_DATA_COLOR }} />
+                    Sin dato
+                  </div>
+                )}
+              </div>
+            </>
+          )}
+
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showEnso}
+              onChange={(e) => p.setShowEnso(e.target.checked)}
+            />
+            Susceptibilidad El Niño 2026-27
+          </label>
+
+          {p.showEnso && (
+            <>
+              <div className="legend-rows">
+                {ENSO_ORDER.map((t) => (
+                  <div className="lrow" key={t}>
+                    <span className="swatch" style={{ background: ENSO_TIER_COLORS[t] }} />
+                    {ENSO_TIER_LABELS[t]}
+                  </div>
+                ))}
+              </div>
+              <p className="layer-note">
+                Capa de contexto climático, cualitativa. No entra en el índice.
+                {p.showRisk && " Apagá la coropleta para verla."}
+              </p>
+            </>
+          )}
+
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showBorders}
+              onChange={(e) => p.setShowBorders(e.target.checked)}
+            />
+            Límites departamentales
+          </label>
+
+          <label className="item disabled" title="Se cargan con el pipeline">
+            <input type="checkbox" disabled />
+            Cursos de agua <span className="soon">próximamente</span>
+          </label>
+
+          <div className="basemap-note">Base: IGN Argenmap</div>
+        </div>
+      )}
+    </div>
+  );
+}

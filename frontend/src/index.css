@@ -1,0 +1,202 @@
+:root {
+  --paper: #f2efe6;
+  --panel: #fbfaf5;
+  --ink: #1b2a33;
+  --muted: #5b6b73;
+  --rule: #cbc5b5;
+  --rule-soft: #e4dfd2;
+  --accent: #2f6f8f;
+  --header: #17242b;
+  --header-text: #ede8db;
+  --celeste: #6ca8c4;
+
+  --font-head: "Barlow Condensed", "Arial Narrow", system-ui, sans-serif;
+  --font-body: "Barlow", system-ui, -apple-system, sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+
+  font-family: var(--font-body);
+  color: var(--ink);
+  background: var(--paper);
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+#root { height: 100vh; width: 100vw; }
+
+/* ---- Estructura general: banner arriba, cuerpo (mapa + columna) abajo ---- */
+.app { height: 100vh; display: flex; flex-direction: column; }
+.body { flex: 1; display: flex; min-height: 0; }
+.map-area { position: relative; flex: 1; min-width: 0; }
+.map { position: absolute; inset: 0; background: var(--paper); }
+
+.maplibregl-ctrl-top-left { margin-top: 12px; margin-left: 12px; }
+.maplibregl-ctrl-group { border-radius: 2px !important; box-shadow: none !important; border: 1px solid var(--rule) !important; }
+.maplibregl-ctrl-attrib { font-family: var(--font-mono); font-size: 10px; }
+
+/* ---- Encabezado ---- */
+.banner {
+  flex: none; height: 48px;
+  background: var(--header);
+  border-bottom: 2px solid var(--celeste);
+  padding: 0 16px;
+  display: flex; align-items: center; gap: 14px;
+}
+.wordmark {
+  margin: 0;
+  font-family: var(--font-head);
+  font-weight: 600; font-size: 21px;
+  letter-spacing: 0.03em; text-transform: uppercase;
+  color: var(--header-text); line-height: 1;
+}
+.wordmark b { font-weight: 700; }
+.wordmark span { font-weight: 500; opacity: 0.7; margin-left: 2px; }
+.tag {
+  font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.08em;
+  color: #c9bfa6; border: 1px solid #4a5560; border-radius: 2px; padding: 2px 6px;
+}
+.banner .note { font-size: 12px; color: #9aa7ad; border-left: 1px solid #3a454d; padding-left: 14px; }
+.banner .spacer { flex: 1; }
+.infobtn {
+  font-family: var(--font-head);
+  text-transform: uppercase; letter-spacing: 0.06em; font-weight: 600; font-size: 13px;
+  color: var(--header-text);
+  background: transparent; border: 1px solid #45525b; border-radius: 2px;
+  padding: 5px 12px; cursor: pointer;
+}
+.infobtn:hover { border-color: var(--celeste); color: #fff; }
+.infobtn.active { background: var(--celeste); border-color: var(--celeste); color: var(--header); }
+
+/* ---- Bloques sobre el mapa: planos, línea fina, sin blur ---- */
+.layers, .panel {
+  position: absolute; z-index: 10;
+  background: var(--panel);
+  border: 1px solid var(--rule); border-radius: 2px;
+}
+
+/* Menú de capas (arriba a la derecha del mapa) */
+.layers { top: 12px; right: 12px; width: 236px; }
+.layers-head {
+  display: flex; align-items: center; justify-content: space-between;
+  width: 100%; padding: 9px 12px; cursor: pointer; user-select: none;
+  border: none; border-bottom: 1px solid var(--rule-soft); background: #f0ece1;
+  font: inherit; color: inherit; text-align: left;
+}
+.layers-head:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.layers-head h2 {
+  margin: 0; font-family: var(--font-head);
+  text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 12px; color: var(--ink);
+}
+.layers-head .chev { color: var(--muted); font-size: 11px; }
+.layers-body { padding: 10px 12px; font-size: 13px; }
+.item { display: flex; align-items: center; gap: 8px; padding: 5px 0; cursor: pointer; }
+.item input { accent-color: var(--accent); }
+.item.disabled { color: #9a9384; cursor: default; }
+.item .soon { font-family: var(--font-mono); font-size: 9px; letter-spacing: 0.06em; color: #9a9384; border: 1px solid var(--rule); border-radius: 2px; padding: 0 4px; }
+.slider { display: flex; align-items: center; gap: 8px; padding: 6px 0 8px 24px; color: var(--muted); font-size: 11px; }
+.slider input { flex: 1; accent-color: var(--accent); }
+.legend-rows { padding: 4px 0 6px 24px; }
+.lrow { display: flex; align-items: center; gap: 8px; margin: 5px 0; font-family: var(--font-mono); font-size: 11px; color: var(--ink); }
+.swatch { width: 12px; height: 12px; border-radius: 0; border: 1px solid rgba(0,0,0,0.25); flex: none; }
+.basemap-note { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--rule-soft); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em; color: var(--muted); }
+
+/* Panel de detalle (abajo a la izquierda del mapa) */
+.panel { bottom: 20px; left: 12px; width: 288px; padding: 14px 16px; }
+.panel h2 { font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.02em; font-size: 19px; margin: 0 2px 0 0; font-weight: 700; }
+.panel .prov { font-family: var(--font-mono); font-size: 11px; color: var(--muted); margin-bottom: 12px; text-transform: uppercase; letter-spacing: 0.04em; }
+.panel .score { font-family: var(--font-head); font-size: 46px; font-weight: 700; line-height: 0.9; }
+.panel .level { font-family: var(--font-mono); font-size: 12px; text-transform: uppercase; letter-spacing: 0.1em; margin-top: 2px; }
+.panel .close { position: absolute; top: 6px; right: 10px; cursor: pointer; color: var(--muted); background: none; border: none; font-size: 18px; line-height: 1; }
+.panel .src { margin-top: 12px; padding-top: 10px; border-top: 1px solid var(--rule-soft); font-size: 11px; color: var(--muted); }
+
+/* ---- Columna de información (empuja el mapa, no lo tapa) ---- */
+.info-col {
+  flex: none; width: 380px; height: 100%; overflow-y: auto; position: relative;
+  background: var(--panel);
+  border-left: 1px solid var(--rule); border-top: 3px solid var(--celeste);
+  padding: 20px 24px 40px;
+}
+.info-close { position: absolute; top: 12px; right: 16px; background: none; border: none; color: var(--muted); font-size: 22px; cursor: pointer; }
+.info-col h2 { margin: 0 0 8px; font-family: var(--font-head); text-transform: uppercase; letter-spacing: 0.03em; font-size: 23px; font-weight: 700; }
+.info-col h3 {
+  margin: 22px 0 8px; font-family: var(--font-head);
+  text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600; font-size: 13px; color: var(--accent);
+  border-bottom: 1px solid var(--rule-soft); padding-bottom: 4px;
+}
+.info-col .lead { color: #38474f; font-size: 14px; line-height: 1.55; margin: 0 0 16px; }
+.warn { background: #f6ead0; border: 1px solid #e0c893; border-left: 3px solid #c79a3a; border-radius: 2px; padding: 10px 12px; font-size: 12.5px; color: #6b5320; }
+.info-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+.info-table td { padding: 6px 4px; border-top: 1px solid var(--rule-soft); color: #38474f; }
+.info-table td.w { text-align: right; font-family: var(--font-mono); color: var(--accent); font-weight: 500; white-space: nowrap; }
+.levels { display: flex; flex-direction: column; gap: 3px; }
+.lims { margin: 6px 0 0; padding-left: 18px; font-size: 13px; color: #38474f; }
+.lims li { margin: 5px 0; }
+.modelinfo { margin-top: 20px; padding-top: 12px; border-top: 1px solid var(--rule-soft); font-family: var(--font-mono); font-size: 10.5px; letter-spacing: 0.04em; color: var(--muted); }
+
+/* ---- Panel de detalle: factores, clima y procedencia del dato ---- */
+.panel .score.nodata, .panel .level.nodata { color: var(--muted); }
+.panel .score.nodata { font-size: 34px; }
+.panel-head {
+  margin: 14px 0 2px; font-family: var(--font-head);
+  text-transform: uppercase; letter-spacing: 0.08em; font-weight: 600;
+  font-size: 11px; color: var(--accent);
+}
+.panel-table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+.panel-table td { padding: 4px 0; border-top: 1px solid var(--rule-soft); color: #38474f; }
+.panel-table td.v { text-align: right; font-family: var(--font-mono); white-space: nowrap; }
+.panel-missing {
+  margin-top: 8px; font-size: 11px; color: #6b5320;
+  background: #f6ead0; border-left: 3px solid #c79a3a; padding: 6px 8px;
+}
+.enso-chip {
+  margin-top: 12px; padding: 6px 10px; font-size: 11.5px; color: #38474f;
+  background: #eef2f5; border-left: 3px solid var(--accent);
+}
+.enso-chip-label {
+  display: block; font-family: var(--font-mono); font-size: 9.5px;
+  letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted);
+}
+.layer-note {
+  margin: 6px 0 0 24px; font-size: 11px; line-height: 1.4; color: var(--muted);
+}
+
+/* ---- El Niño en la columna de información ---- */
+.enso-box {
+  background: #eef2f5; border: 1px solid #c3d2dd; border-left: 3px solid var(--accent);
+  padding: 10px 12px; font-size: 12.5px; color: #35505f;
+}
+.enso-box strong { color: var(--header); }
+.enso-legend { margin: 10px 0 0; }
+
+/* ---- Responsive: abajo de 900px la columna tapa el mapa en vez de empujarlo ---- */
+@media (max-width: 900px) {
+  .info-col {
+    position: absolute; inset: 0; z-index: 30;
+    width: auto; border-left: none; padding: 18px 18px 48px;
+  }
+}
+
+@media (max-width: 640px) {
+  .banner {
+    height: auto; min-height: 48px; flex-wrap: wrap;
+    gap: 8px; padding: 8px 12px;
+  }
+  .wordmark { font-size: 17px; }
+  .banner .note {
+    order: 3; flex-basis: 100%;
+    border-left: none; padding-left: 0; font-size: 11px; line-height: 1.35;
+  }
+  .banner .spacer { display: none; }
+  .infobtn { margin-left: auto; font-size: 12px; padding: 4px 10px; }
+
+  /* El menú de capas pasa a ser una tarjeta plegable angosta, y el panel de
+     detalle se apoya abajo a lo ancho: a 375px no pueden convivir flotando. */
+  .layers { top: 8px; right: 8px; left: 8px; width: auto; max-width: none; }
+  .layers-body { max-height: 46vh; overflow-y: auto; }
+  .panel {
+    left: 8px; right: 8px; bottom: 8px; width: auto;
+    max-height: 52vh; overflow-y: auto;
+  }
+  .panel .score { font-size: 38px; }
+  .info-col { padding: 16px 16px 40px; }
+  .info-col h2 { font-size: 20px; }
+  .maplibregl-ctrl-top-left { display: none; }
+}

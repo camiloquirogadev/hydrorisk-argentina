@@ -1,0 +1,222 @@
+import { useEffect, useRef, useState } from "react";
+import maplibregl from "maplibre-gl";
+import { fillColorExpression, RiskLevel } from "./map/riskColors";
+import { ensoColorExpression, ensoTier } from "./data/ensoSusceptibility";
+import LayersMenu from "./components/LayersMenu";
+import InfoModal from "./components/InfoModal";
+import DepartmentPanel, { SelectedDept } from "./components/DepartmentPanel";
+
+const API_URL = import.meta.env.VITE_API_URL ?? "";
+
+type DataMode = "sample" | "live";
+
+export default function App() {
+  const mapContainer = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<maplibregl.Map | null>(null);
+  const [ready, setReady] = useState(false);
+  const [selected, setSelected] = useState<SelectedDept | null>(null);
+  const [mode, setMode] = useState<DataMode>("sample");
+  const [coverage, setCoverage] = useState<{ withData: number; total: number } | null>(null);
+  const [showRisk, setShowRisk] = useState(true);
+  const [showEnso, setShowEnso] = useState(false);
+  const [showBorders, setShowBorders] = useState(true);
+  const [opacity, setOpacity] = useState(0.65);
+  const [infoOpen, setInfoOpen] = useState(false);
+
+  useEffect(() => {
+    if (!mapContainer.current) return;
+
+    const map = new maplibregl.Map({
+      container: mapContainer.current,
+      // Basemap oficial del IGN (Argenmap): Malvinas, Antártida e Islas del
+      // Atlántico Sur como territorio argentino, con toponimia oficial.
+      // Variante gris: el color queda reservado para el dato temático.
+      style: {
+        version: 8,
+        sources: {
+          argenmap: {
+            type: "raster",
+            tiles: [
+              "https://wms.ign.gob.ar/geoserver/gwc/service/tms/1.0.0/mapabase_gris@EPSG:3857@png/{z}/{x}/{y}.png",
+            ],
+            tileSize: 256,
+            scheme: "tms",
+            attribution:
+              '<a href="https://www.ign.gob.ar/">Instituto Geográfico Nacional</a>',
+          },
+        },
+        layers: [{ id: "argenmap", type: "raster", source: "argenmap" }],
+      },
+      center: [-62, -40],
+      zoom: 3.4,
+    });
+    mapRef.current = map;
+    map.addControl(new maplibregl.NavigationControl(), "top-left");
+
+    map.on("load", async () => {
+      const geo = await (await fetch("/departamentos.geojson")).json();
+
+      // Cada departamento lleva su nivel de susceptibilidad a El Niño: es una
+      // capa de contexto, estática y cualitativa, independiente del índice.
+      for (const f of geo.features) {
+        f.properties.enso_tier = ensoTier(f.properties.department_id);
+      }
+
+      let live = false;
+      if (API_URL) {
+        try {
+          const rows = await (await fetch(`${API_URL}/api/risk/departments`)).json();
+          if (Array.isArray(rows) && rows.length > 0) {
+            const byId = new Map(rows.map((r: any) => [r.department_id, r]));
+            let withData = 0;
+            for (const f of geo.features) {
+              const r: any = byId.get(f.properties.department_id);
+              if (r && r.total_score != null) {
+                f.properties.total_score = r.total_score;
+                f.properties.risk_level = r.risk_level;
+                withData++;
+              } else {
+                // Con la API andando, un departamento sin índice es "sin dato".
+                // Dejarle el puntaje de ejemplo sería mostrar un número
+                // inventado bajo la etiqueta "datos en vivo".
+                delete f.properties.total_score;
+                delete f.properties.risk_level;
+              }
+            }
+            setCoverage({ withData, total: geo.features.length });
+            live = true;
+          }
+        } catch {
+          /* backend no disponible: seguimos con el ejemplo */
+        }
+      }
+      setMode(live ? "live" : "sample");
+
+      map.addSource("deptos", { type: "geojson", data: geo });
+
+      // La capa de El Niño va debajo de la de riesgo: si están las dos
+      // prendidas, manda el índice.
+      map.addLayer({
+        id: "enso-fill",
+        type: "fill",
+        source: "deptos",
+        layout: { visibility: "none" },
+        paint: { "fill-color": ensoColorExpression as any, "fill-opacity": 0.72 },
+      });
+      map.addLayer({
+        id: "risk-fill",
+        type: "fill",
+        source: "deptos",
+        paint: { "fill-color": fillColorExpression as any, "fill-opacity": 0.65 },
+      });
+      map.addLayer({
+        id: "risk-line",
+        type: "line",
+        source: "deptos",
+        paint: { "line-color": "#0d1117", "line-width": 0.4 },
+      });
+
+      const pick = (e: maplibregl.MapLayerMouseEvent) => {
+        const f = e.features?.[0];
+        if (!f) return;
+        const p = f.properties as Record<string, unknown>;
+        setSelected({
+          department_id: Number(p.department_id),
+          name: String(p.name ?? ""),
+          province: String(p.province ?? ""),
+          total_score: p.total_score == null ? null : Number(p.total_score),
+          risk_level: (p.risk_level as RiskLevel) ?? null,
+        });
+      };
+      map.on("click", "risk-fill", pick);
+      map.on("click", "enso-fill", pick);
+
+      const hand = (on: boolean) => () =>
+        (map.getCanvas().style.cursor = on ? "pointer" : "");
+      map.on("mouseenter", "risk-fill", hand(true));
+      map.on("mouseleave", "risk-fill", hand(false));
+
+      setReady(true);
+    });
+
+    return () => map.remove();
+  }, []);
+
+  // Al abrir/cerrar la columna, el contenedor cambia de tamaño: reajustar el mapa.
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m) return;
+    const t = setTimeout(() => m.resize(), 60);
+    return () => clearTimeout(t);
+  }, [infoOpen]);
+
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready) return;
+    const vis = (id: string, on: boolean) =>
+      m.getLayer(id) && m.setLayoutProperty(id, "visibility", on ? "visible" : "none");
+    vis("risk-fill", showRisk);
+    vis("enso-fill", showEnso);
+    vis("risk-line", showBorders);
+  }, [showRisk, showEnso, showBorders, ready]);
+
+  useEffect(() => {
+    const m = mapRef.current;
+    if (!m || !ready || !m.getLayer("risk-fill")) return;
+    m.setPaintProperty("risk-fill", "fill-opacity", opacity);
+  }, [opacity, ready]);
+
+  const sinDato = coverage ? coverage.total - coverage.withData : 0;
+
+  return (
+    <div className="app">
+      <div className="banner">
+        <h1 className="wordmark"><b>Riesgo Hídrico</b> <span>Argentina</span></h1>
+        <span className="tag">PROTOTIPO</span>
+        <span className="note">
+          {mode === "sample"
+            ? "Datos de ejemplo"
+            : `Datos en vivo${sinDato > 0 ? ` · ${sinDato} sin dato` : ""}`}
+          {" · Índice orientativo · No reemplaza alertas oficiales"}
+        </span>
+        <span className="spacer" />
+        <button
+          className={"infobtn" + (infoOpen ? " active" : "")}
+          onClick={() => setInfoOpen(!infoOpen)}
+          aria-expanded={infoOpen}
+        >
+          Información
+        </button>
+      </div>
+
+      <div className="body">
+        <div className="map-area">
+          <div className="map" ref={mapContainer} />
+
+          <LayersMenu
+            showRisk={showRisk}
+            setShowRisk={setShowRisk}
+            showEnso={showEnso}
+            setShowEnso={setShowEnso}
+            showBorders={showBorders}
+            setShowBorders={setShowBorders}
+            opacity={opacity}
+            setOpacity={setOpacity}
+            hasNoData={sinDato > 0 || mode === "live"}
+          />
+
+          {selected && (
+            <DepartmentPanel
+              dept={selected}
+              apiUrl={API_URL}
+              live={mode === "live"}
+              onClose={() => setSelected(null)}
+            />
+          )}
+        </div>
+
+        <InfoModal open={infoOpen} onClose={() => setInfoOpen(false)} />
+      </div>
+    </div>
+  );
+}

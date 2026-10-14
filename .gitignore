@@ -1,0 +1,31 @@
+# Datos crudos (se bajan aparte, no van al repo)
+/data/
+*.tif
+*.tiff
+*.shp
+*.shx
+*.dbf
+*.prj
+*.cpg
+
+# Secretos
+.env
+.env.local
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+
+# Node / frontend
+node_modules/
+dist/
+.vite/
+
+# SO / editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
