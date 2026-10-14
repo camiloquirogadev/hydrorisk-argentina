@@ -33,6 +33,30 @@ jobs:
 
       - run: pip install -r requirements-daily.txt
 
+      # Revisa el formato del secreto sin imprimirlo: un error acá ahorra
+      # interpretar un traceback de SQLAlchemy.
+      - name: Revisar el secreto DATABASE_URL
+        run: |
+          if [ -z "$DATABASE_URL" ]; then
+            echo "::error::DATABASE_URL llega vacío: el secreto no existe o el nombre no es exactamente DATABASE_URL."; exit 1
+          fi
+          case "$DATABASE_URL" in
+            DATABASE_URL=*) echo "::error::El secreto incluye 'DATABASE_URL=' al principio: pegá solo lo que va después del '='."; exit 1 ;;
+            " "*|*" ") echo "::error::El secreto tiene espacios al principio o al final."; exit 1 ;;
+          esac
+          first="${DATABASE_URL:0:1}"
+          if [ "$first" = '"' ] || [ "$first" = "'" ]; then
+            echo "::error::El secreto empieza con comillas: sacalas."; exit 1
+          fi
+          if [ "$(printf '%s' "$DATABASE_URL" | wc -l)" -gt 0 ]; then
+            echo "::error::El secreto tiene saltos de línea: debe ser una sola línea."; exit 1
+          fi
+          case "$DATABASE_URL" in
+            postgresql+psycopg://*) echo "Formato del secreto: OK (${#DATABASE_URL} caracteres)." ;;
+            postgresql://*|postgres://*) echo "::error::Falta '+psycopg': debe empezar con postgresql+psycopg://"; exit 1 ;;
+            *) echo "::error::El secreto no empieza con postgresql+psycopg://"; exit 1 ;;
+          esac
+
       - name: Lluvia por departamento
         run: python stage1_rainfall.py --weather-only
 
