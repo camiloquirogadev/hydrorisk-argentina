@@ -200,3 +200,46 @@ body { margin: 0; }
   .info-col h2 { font-size: 20px; }
   .maplibregl-ctrl-top-left { display: none; }
 }
+
+/* Mapa de ubicación (aparece al acercarse) */
+.locator {
+  position: absolute; top: 132px; left: 12px; z-index: 2;
+  background: var(--panel); border: 1px solid var(--rule); padding: 6px; line-height: 0;
+}
+.locator-prov { fill: #e4dfd2; stroke: #8f8a7c; stroke-width: 0.4; }
+.locator-view { fill: rgba(168, 50, 70, 0.18); stroke: #a83246; stroke-width: 1.2; }
+
+/* Rótulo: autor, fuentes, SRC, fecha */
+.cartouche {
+  position: absolute; left: 12px; bottom: 40px; z-index: 1; max-width: 420px;
+  background: var(--panel); border: 1px solid var(--rule); padding: 6px 9px;
+  font-family: var(--font-mono); font-size: 9.5px; line-height: 1.55; color: var(--ink);
+}
+.cartouche span {
+  display: inline-block; min-width: 54px; color: var(--muted);
+  text-transform: uppercase; letter-spacing: 0.06em;
+}
+.maplibregl-ctrl-scale {
+  border-color: var(--ink) !important; background: rgba(251, 250, 245, 0.85) !important;
+  font-family: var(--font-mono); font-size: 10px; color: var(--ink);
+}
+.maplibregl-ctrl-bottom-left { margin-left: 4px; }
+
+@media (max-width: 720px) {
+  .locator, .cartouche { display: none; }
+}
+
+/* Leyenda de símbolos proporcionales */
+.pop-swatch { flex: none; overflow: visible; }
+.pop-swatch circle { fill: rgba(27, 42, 51, 0.32); stroke: var(--ink); stroke-width: 0.8; }
+
+/* Perfil longitudinal de ríos */
+.profile-chart { width: 100%; height: auto; display: block; margin-top: 4px; }
+.profile-chart text { font-family: var(--font-mono); font-size: 8.5px; fill: var(--muted); }
+.profile-chart .grid { stroke: var(--rule-soft); stroke-width: 0.6; }
+.profile-chart .area { fill: rgba(29, 90, 148, 0.14); }
+.profile-chart .line { fill: none; stroke: #1d5a94; stroke-width: 1.4; }
+.profile-axes {
+  display: flex; justify-content: space-between; margin: 0 0 6px 38px;
+  font-family: var(--font-mono); font-size: 9px; color: var(--muted);
+}

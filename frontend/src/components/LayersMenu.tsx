@@ -1,7 +1,9 @@
 import { useState } from "react";
 import { NO_DATA_COLOR, RISK_COLORS, RiskLevel } from "../map/riskColors";
 import { ENSO_TIER_COLORS, ENSO_TIER_LABELS, EnsoTier } from "../data/ensoSusceptibility";
-import { GEO_CLASSES, GEO_NO_DATA } from "../data/geoSusceptibility";
+import { GEO_CLASSES, GEO_NO_DATA, popRadius } from "../data/geoSusceptibility";
+
+const POP_REFS = [1_000_000, 100_000, 10_000];
 
 const LEVEL_LABELS: Record<RiskLevel, string> = {
   bajo: "Bajo (0–24)",
@@ -21,6 +23,9 @@ type Props = {
   setShowGeo: (v: boolean) => void;
   showRivers: boolean;
   setShowRivers: (v: boolean) => void;
+  showPop: boolean;
+  setShowPop: (v: boolean) => void;
+  zoom: number;
   showBorders: boolean;
   setShowBorders: (v: boolean) => void;
   showProvinces: boolean;
@@ -176,6 +181,36 @@ export default function LayersMenu(p: Props) {
               Ríos permanentes del IGN. A escala país, solo los principales;
               acercate para ver el resto.
             </p>
+          )}
+
+          <label className="item">
+            <input
+              type="checkbox"
+              checked={p.showPop}
+              onChange={(e) => p.setShowPop(e.target.checked)}
+            />
+            Población (símbolos proporcionales)
+          </label>
+
+          {p.showPop && (
+            <>
+              <div className="pop-legend">
+                {POP_REFS.map((v) => {
+                  const r = Math.max(1.5, popRadius(v, p.zoom));
+                  return (
+                    <div className="lrow" key={v}>
+                      <svg width={46} height={Math.max(12, 2 * r + 2)} className="pop-swatch">
+                        <circle cx={23} cy={Math.max(6, r + 1)} r={r} />
+                      </svg>
+                      {v.toLocaleString("es-AR")} hab.
+                    </div>
+                  );
+                })}
+              </div>
+              <p className="layer-note">
+                Área del círculo proporcional a la población (WorldPop 2020).
+              </p>
+            </>
           )}
 
           <div className="basemap-note">Base: IGN Argenmap</div>

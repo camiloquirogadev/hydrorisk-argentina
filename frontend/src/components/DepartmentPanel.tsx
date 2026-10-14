@@ -40,6 +40,8 @@ const FACTOR_LABELS: Record<string, string> = {
   waterway: "Proximidad hídrica",
   slope: "Pendiente",
   exposure: "Exposición",
+  ponding: "Anegamiento",
+  landcover: "Cobertura del suelo",
 };
 
 function fmtDate(iso: string | null | undefined): string {
@@ -142,12 +144,24 @@ export default function DepartmentPanel({ dept, geo, apiUrl, live, onClose }: Pr
           <table className="panel-table">
             <tbody>
               <tr>
-                <td>Altura sobre el río más cercano (HAND)</td>
-                <td className="v">{geo.raw.hand_m == null ? "sin ríos cerca" : fmtNum(geo.raw.hand_m, " m")}</td>
+                <td>Altura sobre el drenaje (HAND)</td>
+                <td className="v">{fmtNum(geo.raw.hand_m, " m", 1)}</td>
+              </tr>
+              <tr>
+                <td>Área en depresiones (anegable)</td>
+                <td className="v">{fmtNum(geo.raw.depression_pct, " %", 1)}</td>
               </tr>
               <tr>
                 <td>Área a menos de 1 km de un río</td>
                 <td className="v">{fmtNum(geo.raw.near_water_pct, " %")}</td>
+              </tr>
+              <tr>
+                <td>Área urbana (2024)</td>
+                <td className="v">{fmtNum(geo.raw.urban_pct, " %", 1)}</td>
+              </tr>
+              <tr>
+                <td>Pérdida de monte nativo 1985–2024</td>
+                <td className="v">{fmtNum(geo.raw.woody_loss_pp, " pp", 1)}</td>
               </tr>
               <tr>
                 <td>Pendiente media</td>
@@ -161,8 +175,7 @@ export default function DepartmentPanel({ dept, geo, apiUrl, live, onClose }: Pr
           </table>
           {geo.missing.includes("hand") && (
             <div className="panel-missing">
-              Sin ríos permanentes cerca: si se inunda, suele ser por anegamiento,
-              que este factor no mide.
+              Sin red de drenaje en el entorno: HAND sin dato.
             </div>
           )}
         </>
@@ -220,7 +233,7 @@ export default function DepartmentPanel({ dept, geo, apiUrl, live, onClose }: Pr
             Modelo {detail?.model_version ?? "—"} · fuente: pipeline HydroRisk
           </>
         ) : (
-          "Valor de ejemplo. El índice real se calcula en el pipeline."
+          "Índice de riesgo sin conectar: se muestra cuando el backend está disponible."
         )}
       </div>
     </div>

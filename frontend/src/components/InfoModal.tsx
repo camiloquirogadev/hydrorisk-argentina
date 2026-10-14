@@ -6,12 +6,15 @@ type Props = { open: boolean; onClose: () => void; mode: "sample" | "live" };
 
 const ENSO_ORDER: EnsoTier[] = ["muy_alta", "alta", "moderada", "baja"];
 
+// Pesos por AHP (pipeline/ahp.py). Si cambian los juicios, actualizar acá.
 const WEIGHTS: [string, string][] = [
-  ["Lluvia acumulada (24h / 72h) y pronóstico", "35%"],
-  ["HAND — altura sobre el drenaje más cercano", "20%"],
-  ["Proximidad a cursos de agua", "20%"],
-  ["Pendiente del terreno", "10%"],
-  ["Exposición (población)", "15%"],
+  ["Lluvia de 72 h, absoluta y relativa al clima del lugar", "30%"],
+  ["HAND — altura sobre el drenaje, siguiendo el flujo", "18%"],
+  ["Anegamiento — área en depresiones del terreno", "18%"],
+  ["Proximidad a cursos de agua", "10%"],
+  ["Exposición (población)", "10%"],
+  ["Cobertura del suelo — área urbana y pérdida de monte", "10%"],
+  ["Pendiente del terreno", "6%"],
 ];
 
 const SOURCES: [string, string][] = [
@@ -21,6 +24,8 @@ const SOURCES: [string, string][] = [
   ["Red hídrica", "IGN"],
   ["Elevación (DEM)", "Copernicus GLO-90 (90 m)"],
   ["Población", "WorldPop 2020 (1 km)"],
+  ["Clima de referencia", "WorldClim 2.1, BIO12"],
+  ["Cobertura del suelo", "MapBiomas Argentina, colección 2"],
 ];
 
 const LEVELS: [RiskLevel, string][] = [
@@ -43,9 +48,12 @@ export default function InfoModal({ open, onClose, mode }: Props) {
       </p>
 
       <div className="warn">
-        <strong>Prototipo / caso de estudio.</strong> No reemplaza al SMN, INA
-        ni Defensa Civil. Ante riesgo real, la referencia son los organismos
-        oficiales.
+        <strong>Proyecto personal y académico.</strong> No es un sitio oficial
+        ni está afiliado al IGN, SMN, INA ni a ningún organismo público. No
+        reemplaza sus alertas: ante riesgo real, la referencia son los
+        organismos oficiales y Defensa Civil. La información se ofrece sin
+        garantía de exactitud y el autor no se responsabiliza por decisiones
+        tomadas a partir de ella.
       </div>
 
       <h3>El Niño 2026-27</h3>
@@ -78,8 +86,13 @@ export default function InfoModal({ open, onClose, mode }: Props) {
       <h3>Cómo se calcula el índice</h3>
       <p>
         Suma ponderada de variables normalizadas a 0–100, calculada por
-        departamento, con los mismos pesos para todo el país. Los pesos están
-        <em> sin calibrar</em> (v0.1).
+        departamento, con los mismos pesos para todo el país. Los pesos salen
+        de un <strong>Proceso Analítico Jerárquico (AHP)</strong>: cada par de
+        factores se compara en la escala de Saaty y los pesos son el
+        autovector principal de esa matriz. La razón de consistencia da{" "}
+        <strong>0,005</strong> (se acepta por debajo de 0,10). Los juicios son
+        una propuesta razonada, todavía <em>sin calibrar</em> contra eventos
+        reales (v0.1).
       </p>
       <table className="info-table">
         <tbody>
@@ -89,14 +102,19 @@ export default function InfoModal({ open, onClose, mode }: Props) {
         </tbody>
       </table>
       <p style={{ fontSize: 11.5, color: "#8a7a52", margin: "8px 0 0", fontStyle: "italic" }}>
-        Si a un departamento le falta una variable, su peso se reparte entre las
-        que sí tiene.
+        La lluvia se interpola por IDW desde una grilla de Open-Meteo y se
+        compara con la precipitación media anual (WorldClim): 60 mm pesan más
+        en Mendoza que en Misiones. Si a un departamento le falta una variable,
+        su peso se reparte entre las que sí tiene.
       </p>
 
       <h3>Susceptibilidad geográfica</h3>
       <p>
         Es la parte del índice que <strong>no depende de la lluvia</strong>:
-        HAND, proximidad a ríos, pendiente y exposición, con los mismos pesos.
+        HAND, anegamiento, proximidad a ríos, pendiente, exposición y cobertura
+        del suelo, con los mismos pesos. HAND y anegamiento salen de un análisis hidrológico del
+        terreno: relleno de depresiones, dirección de flujo D8, acumulación de
+        flujo y red de drenaje.
         Muestra qué departamentos son más propensos a inundarse por su terreno,
         sus ríos y su población, antes de que llueva. Está calculada con datos
         reales para 528 departamentos (todos menos la Antártida) y no cambia día
@@ -134,9 +152,9 @@ export default function InfoModal({ open, onClose, mode }: Props) {
       <ul className="lims">
         {mode === "sample" ? (
           <li>
-            <strong>Datos de ejemplo:</strong> el backend no está disponible y
-            los puntajes del mapa son de relleno, para mostrar la interfaz. No
-            salen del modelo ni describen el riesgo real.
+            <strong>Índice sin conectar:</strong> el backend no está
+            disponible, así que la capa de riesgo hídrico se muestra sin datos.
+            No se muestran puntajes de relleno.
           </li>
         ) : (
           <li>
@@ -146,18 +164,18 @@ export default function InfoModal({ open, onClose, mode }: Props) {
         )}
         <li>
           <strong>La capa de susceptibilidad geográfica usa datos reales</strong>{" "}
-          aunque el índice esté en modo de ejemplo.
+          aunque el índice de riesgo no esté conectado.
         </li>
         <li>
-          <strong>HAND aproximado:</strong> se mide como la altura sobre el río
-          permanente más cercano en línea recta, no siguiendo el recorrido del
-          agua.
+          <strong>Modelo de superficie:</strong> el DEM (Copernicus, 90 m)
+          incluye árboles y edificios, que generan depresiones falsas; por eso
+          solo cuentan las de más de 1 m.
         </li>
         <li>
-          <strong>Anegamiento en llanura:</strong> 13 departamentos de la pampa
-          (Pehuajó, General Villegas, Pinamar y otros) no tienen ríos
-          permanentes cerca y quedan sin HAND. Ahí la inundación suele ser por
-          agua estancada en terreno plano, que este índice subestima.
+          <strong>Cuencas cerradas áridas:</strong> en la meseta patagónica hay
+          bajos y lagunas sin salida que el factor de anegamiento marca, aunque
+          llueva poco. El factor lluvia compensa en el índice completo, no en
+          la capa geográfica.
         </li>
         <li>Resolución a nivel departamento: orientativa, no por dirección.</li>
         <li>Índice sin calibrar contra eventos históricos.</li>
@@ -165,7 +183,7 @@ export default function InfoModal({ open, onClose, mode }: Props) {
       </ul>
 
       <div className="modelinfo">
-        Modelo v0.1 · {mode === "sample" ? "Índice de ejemplo" : "Índice en vivo"} · Factores geográficos: Copernicus, IGN, WorldPop · 529 departamentos
+        Modelo v0.1 · {mode === "sample" ? "Índice sin conectar" : "Índice en vivo"} · Factores geográficos: Copernicus, IGN, WorldPop · 529 departamentos
       </div>
     </aside>
   );

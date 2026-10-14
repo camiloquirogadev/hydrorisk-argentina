@@ -2,10 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import maplibregl from "maplibre-gl";
 import { fillColorExpression, RiskLevel } from "./map/riskColors";
 import { ensoColorExpression, ensoTier } from "./data/ensoSusceptibility";
-import { geoColorExpression, GeoEntry, GeoFile } from "./data/geoSusceptibility";
+import { geoColorExpression, GeoEntry, GeoFile, popRadiusExpression } from "./data/geoSusceptibility";
 import LayersMenu from "./components/LayersMenu";
 import InfoModal from "./components/InfoModal";
 import DepartmentPanel, { SelectedDept } from "./components/DepartmentPanel";
+import LocatorMap from "./components/LocatorMap";
+import ProfilePanel from "./components/ProfilePanel";
 
 const API_URL = import.meta.env.VITE_API_URL ?? "";
 
@@ -22,11 +24,15 @@ export default function App() {
   const [showEnso, setShowEnso] = useState(true);
   const [showGeo, setShowGeo] = useState(false);
   const [showRivers, setShowRivers] = useState(false);
+  const [showPop, setShowPop] = useState(false);
+  const [river, setRiver] = useState<string | null>(null);
   const [geo, setGeo] = useState<Record<string, GeoEntry>>({});
   const [showBorders, setShowBorders] = useState(true);
   const [showProvinces, setShowProvinces] = useState(true);
   const [opacity, setOpacity] = useState(0.65);
   const [infoOpen, setInfoOpen] = useState(false);
+  const [view, setView] = useState<{ bounds: [number, number, number, number]; zoom: number } | null>(null);
+  const [geoDate, setGeoDate] = useState<string | null>(null);
 
   useEffect(() => {
     if (!mapContainer.current) return;
@@ -56,7 +62,15 @@ export default function App() {
       zoom: 3.4,
     });
     mapRef.current = map;
+    // Acceso desde la consola para depurar; Vite lo elimina en producción.
+    if (import.meta.env.DEV) (window as any).__map = map;
     map.addControl(new maplibregl.NavigationControl(), "top-left");
+    map.addControl(new maplibregl.ScaleControl({ maxWidth: 120, unit: "metric" }), "bottom-left");
+    const syncView = () => {
+      const b = map.getBounds();
+      setView({ bounds: [b.getWest(), b.getSouth(), b.getEast(), b.getNorth()], zoom: map.getZoom() });
+    };
+    map.on("moveend", syncView);
 
     map.on("load", async () => {
       const geo = await (await fetch("/departamentos.geojson")).json();
@@ -75,6 +89,23 @@ export default function App() {
           if (g && g.score != null) f.properties.geo_score = g.score;
         }
         setGeo(gf.departments);
+        setGeoDate(gf.generated);
+        // Un punto por departamento para los símbolos proporcionales.
+        map.addSource("pob", {
+          type: "geojson",
+          data: {
+            type: "FeatureCollection",
+            features: Object.entries(gf.departments)
+              .filter(([, g]) => g.pt && g.raw.population)
+              .map(([id, g]) => ({
+                type: "Feature" as const,
+                properties: { id: Number(id), pop: g.raw.population as number },
+                geometry: { type: "Point" as const, coordinates: g.pt as [number, number] },
+              }))
+              // Los grandes abajo: así los chicos no quedan tapados.
+              .sort((a, b) => b.properties.pop - a.properties.pop),
+          },
+        });
       } catch {
         /* sin archivo: la capa queda en "sin dato" */
       }
@@ -92,19 +123,15 @@ export default function App() {
                 f.properties.total_score = r.total_score;
                 f.properties.risk_level = r.risk_level;
                 withData++;
-              } else {
-                // Con la API andando, un departamento sin índice es "sin dato".
-                // Dejarle el puntaje de ejemplo sería mostrar un número
-                // inventado bajo la etiqueta "datos en vivo".
-                delete f.properties.total_score;
-                delete f.properties.risk_level;
               }
+              // Un departamento sin índice queda "sin dato": el geojson no trae
+              // puntajes, así que nunca se muestra un número inventado.
             }
             setCoverage({ withData, total: geo.features.length });
             live = true;
           }
         } catch {
-          /* backend no disponible: seguimos con el ejemplo */
+          /* backend no disponible: la capa de riesgo queda sin datos */
         }
       }
       setMode(live ? "live" : "sample");
@@ -151,9 +178,32 @@ export default function App() {
         },
       });
 
+      if (map.getSource("pob")) {
+        map.addLayer({
+          id: "pob-circles",
+          type: "circle",
+          source: "pob",
+          layout: { visibility: "none" },
+          paint: {
+            "circle-radius": popRadiusExpression as any,
+            "circle-color": "#1b2a33",
+            "circle-opacity": 0.32,
+            "circle-stroke-color": "#fbfaf5",
+            "circle-stroke-width": 0.8,
+          },
+        });
+      }
+
       const pick = (e: maplibregl.MapLayerMouseEvent) => {
         const f = e.features?.[0];
         if (!f) return;
+        // MapLibre dispara los clics por orden de registro, no de dibujo: si
+        // debajo del cursor hay un río principal, el clic es del río.
+        const onRiver = map.getLayer("rios-major") &&
+          map.getLayoutProperty("rios-major", "visibility") !== "none" &&
+          map.queryRenderedFeatures(e.point, { layers: ["rios-major"] }).length > 0;
+        if (onRiver) return;
+        setRiver(null);
         const p = f.properties as Record<string, unknown>;
         setSelected({
           department_id: Number(p.department_id),
@@ -175,6 +225,7 @@ export default function App() {
       }
 
       setReady(true);
+      syncView();
     });
 
     return () => map.remove();
@@ -220,10 +271,22 @@ export default function App() {
           "line-width": ["interpolate", ["linear"], ["zoom"], 3, 1, 7, 2.2, 10, 3.5],
         },
       });
+      // Tocar un río principal abre su perfil longitudinal.
+      m.on("click", "rios-major", (e) => {
+        const name = e.features?.[0]?.properties?.name;
+        if (!name) return;
+        setSelected(null);
+        setRiver(String(name));
+      });
+      m.on("mouseenter", "rios-major", () => (m.getCanvas().style.cursor = "pointer"));
+      m.on("mouseleave", "rios-major", () => (m.getCanvas().style.cursor = ""));
     }
     vis("rios-minor", showRivers);
     vis("rios-major", showRivers);
-  }, [showRisk, showEnso, showGeo, showRivers, showBorders, showProvinces, ready]);
+    vis("pob-circles", showPop);
+    // Los círculos siempre arriba de todo, también de los ríos que se agregan tarde.
+    if (m.getLayer("pob-circles")) m.moveLayer("pob-circles");
+  }, [showRisk, showEnso, showGeo, showRivers, showPop, showBorders, showProvinces, ready]);
 
   useEffect(() => {
     const m = mapRef.current;
@@ -240,9 +303,9 @@ export default function App() {
         <span className="tag">PROTOTIPO</span>
         <span className="note">
           {mode === "sample"
-            ? "Datos de ejemplo"
+            ? "Índice sin conectar"
             : `Datos en vivo${sinDato > 0 ? ` · ${sinDato} sin dato` : ""}`}
-          {" · Índice orientativo · No reemplaza alertas oficiales"}
+          {" · Proyecto personal y académico, no oficial · No reemplaza alertas oficiales"}
         </span>
         <span className="spacer" />
         <button
@@ -258,6 +321,15 @@ export default function App() {
         <div className="map-area">
           <div className="map" ref={mapContainer} />
 
+          <LocatorMap view={view?.bounds ?? null} visible={(view?.zoom ?? 0) >= 5} />
+
+          <div className="cartouche" hidden={Boolean(selected || river)}>
+            <div><span>Autor</span> Camilo Sol Quiroga · TUSIGyT</div>
+            <div><span>Fuentes</span> IGN · Copernicus DEM · WorldPop · WorldClim · MapBiomas · Open-Meteo</div>
+            <div><span>SRC</span> WGS 84, visualización Web Mercator (EPSG:3857)</div>
+            <div><span>Datos</span> factores {geoDate ?? "—"} · modelo v0.1</div>
+          </div>
+
           <LayersMenu
             showRisk={showRisk}
             setShowRisk={setShowRisk}
@@ -267,14 +339,19 @@ export default function App() {
             setShowGeo={setShowGeo}
             showRivers={showRivers}
             setShowRivers={setShowRivers}
+            showPop={showPop}
+            setShowPop={setShowPop}
+            zoom={view?.zoom ?? 3.4}
             showBorders={showBorders}
             setShowBorders={setShowBorders}
             showProvinces={showProvinces}
             setShowProvinces={setShowProvinces}
             opacity={opacity}
             setOpacity={setOpacity}
-            hasNoData={sinDato > 0 || mode === "live"}
+            hasNoData
           />
+
+          {river && <ProfilePanel river={river} onClose={() => setRiver(null)} />}
 
           {selected && (
             <DepartmentPanel
