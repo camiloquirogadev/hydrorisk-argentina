@@ -53,7 +53,8 @@ jobs:
             echo "::error::El secreto tiene un salto de línea en el medio: debe ser una sola línea."; exit 1
           fi
           case "$DATABASE_URL" in
-            postgresql+psycopg://*) echo "Formato del secreto: OK (${#DATABASE_URL} caracteres)." ;;
+            postgresql+psycopg://*:*@*:*/*) echo "Formato del secreto: OK (${#DATABASE_URL} caracteres)." ;;
+            postgresql+psycopg://*) echo "::error::Al secreto le falta una parte: debe ser postgresql+psycopg://USUARIO:CONTRASEÑA@HOST:PUERTO/BASE (revisá que esté el '@' y lo que sigue)."; exit 1 ;;
             postgresql://*|postgres://*) echo "::error::Falta '+psycopg': debe empezar con postgresql+psycopg://"; exit 1 ;;
             *) echo "::error::El secreto no empieza con postgresql+psycopg://"; exit 1 ;;
           esac

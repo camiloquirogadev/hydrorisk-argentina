@@ -11,6 +11,18 @@ load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 # Conexión a PostGIS. Se recortan espacios y saltos de línea de los extremos:
 # al pegar el valor en un secreto de GitHub es fácil arrastrar un "Enter".
 DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+if DATABASE_URL:
+    # Si la dirección está mal armada, SQLAlchemy muestra pedazos de ella en
+    # el error (puede ser la contraseña). Se valida acá y se falla sin el valor.
+    from sqlalchemy.engine import make_url
+
+    try:
+        make_url(DATABASE_URL)
+    except Exception:  # noqa: BLE001
+        raise SystemExit(
+            "DATABASE_URL está mal formada (no se muestra el valor). Formato: "
+            "postgresql+psycopg://USUARIO:CONTRASEÑA@HOST:PUERTO/BASE"
+        ) from None
 
 # --- Rutas de datos ---
 DATA_DIR = Path(os.getenv("DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
