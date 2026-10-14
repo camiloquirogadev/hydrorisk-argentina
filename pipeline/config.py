@@ -8,6 +8,10 @@ from ahp import ahp_weights
 
 load_dotenv(Path(__file__).resolve().parent.parent / ".env")
 
+# Conexión a PostGIS. Se recortan espacios y saltos de línea de los extremos:
+# al pegar el valor en un secreto de GitHub es fácil arrastrar un "Enter".
+DATABASE_URL = (os.getenv("DATABASE_URL") or "").strip()
+
 # --- Rutas de datos ---
 DATA_DIR = Path(os.getenv("DATA_DIR", Path(__file__).resolve().parent.parent / "data"))
 DEPARTMENTS_FILE = DATA_DIR / "departamentos.geojson"

@@ -22,7 +22,7 @@ import config  # carga .env y expone NORM, WEIGHTS, classify, MODEL_VERSION
 from normalize import normalize_field
 from rain_idw import rain_by_department
 
-engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
 FORECAST_URL = os.getenv("OPEN_METEO_FORECAST_URL", "https://api.open-meteo.com/v1/forecast")
 
 

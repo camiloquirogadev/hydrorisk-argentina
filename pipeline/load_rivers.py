@@ -5,14 +5,13 @@ Descarga la capa nacional 'lineas_de_aguas_continentales_perenne' por páginas
 lado del servidor (jsonb_array_elements) -> pocas idas y vueltas a Supabase.
 """
 import json
-import os
 
 import httpx
 from sqlalchemy import create_engine, text
 
 import config  # carga .env
 
-engine = create_engine(os.environ["DATABASE_URL"], pool_pre_ping=True)
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
 WFS = "https://wms.ign.gob.ar/geoserver/wfs"
 TYPE = "ign:lineas_de_aguas_continentales_perenne"
 PAGE = 1000

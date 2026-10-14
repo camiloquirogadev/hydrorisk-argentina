@@ -1,15 +1,15 @@
 """Conexión a PostGIS y helpers de corridas de ingesta."""
-import os
 from contextlib import contextmanager
 from datetime import datetime, timezone
 
 from sqlalchemy import create_engine, text
 
-_DATABASE_URL = os.getenv("DATABASE_URL")
-if not _DATABASE_URL:
+import config
+
+if not config.DATABASE_URL:
     raise RuntimeError("Falta DATABASE_URL en el entorno (.env)")
 
-engine = create_engine(_DATABASE_URL, pool_pre_ping=True)
+engine = create_engine(config.DATABASE_URL, pool_pre_ping=True)
 
 
 @contextmanager

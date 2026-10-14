@@ -37,19 +37,20 @@ jobs:
       # interpretar un traceback de SQLAlchemy.
       - name: Revisar el secreto DATABASE_URL
         run: |
+          # Se revisa el valor recortado, igual que lo usa el pipeline (config.py).
+          DATABASE_URL="$(printf '%s' "$DATABASE_URL" | sed -e 's/^[[:space:]]*//' -e 's/[[:space:]]*$//')"
           if [ -z "$DATABASE_URL" ]; then
             echo "::error::DATABASE_URL llega vacío: el secreto no existe o el nombre no es exactamente DATABASE_URL."; exit 1
           fi
           case "$DATABASE_URL" in
             DATABASE_URL=*) echo "::error::El secreto incluye 'DATABASE_URL=' al principio: pegá solo lo que va después del '='."; exit 1 ;;
-            " "*|*" ") echo "::error::El secreto tiene espacios al principio o al final."; exit 1 ;;
           esac
           first="${DATABASE_URL:0:1}"
           if [ "$first" = '"' ] || [ "$first" = "'" ]; then
             echo "::error::El secreto empieza con comillas: sacalas."; exit 1
           fi
           if [ "$(printf '%s' "$DATABASE_URL" | wc -l)" -gt 0 ]; then
-            echo "::error::El secreto tiene saltos de línea: debe ser una sola línea."; exit 1
+            echo "::error::El secreto tiene un salto de línea en el medio: debe ser una sola línea."; exit 1
           fi
           case "$DATABASE_URL" in
             postgresql+psycopg://*) echo "Formato del secreto: OK (${#DATABASE_URL} caracteres)." ;;
