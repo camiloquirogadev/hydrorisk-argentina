@@ -44,6 +44,7 @@ backend/    API REST (FastAPI) que sirve índice, clima y metadatos
 frontend/   visor (React + MapLibre)
 sql/        esquema PostGIS y migraciones
 docs/       modelo de riesgo, fuentes, limitaciones, capa El Niño
+tests/      tests de normalización y AHP
 LAN.md      plan de acción del proyecto
 ```
 
@@ -71,6 +72,20 @@ escala gráfica, mapa de ubicación y rótulo con autor, fuentes y SRC.
 
 La corrida diaria (lluvia + índice) está en
 `.github/workflows/daily-index.yml` y necesita el secreto `DATABASE_URL`.
+
+## Tests
+
+```bash
+pip install -r requirements-dev.txt
+pytest tests -q
+```
+
+Cubren las dos partes del índice que son matemática pura y no dependen de los
+datos: la normalización de cada factor a 0-100 (con el invertido de HAND, el
+recorte de los valores fuera de rango y el caso "sin dato", que no es cero) y el
+AHP: que la matriz sea recíproca, que la razón de consistencia quede por debajo
+de 0,10 y que los pesos sigan siendo los que publica la tabla de arriba. Solo
+necesitan numpy, no hace falta instalar GDAL ni bajar los 2 GB de datos.
 
 ## Seguridad
 

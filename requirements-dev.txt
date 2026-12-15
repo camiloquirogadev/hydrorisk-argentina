@@ -1,0 +1,3 @@
+# Solo para los tests. No hace falta GDAL ni el resto del pipeline.
+numpy>=1.26
+pytest>=8.0
