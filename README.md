@@ -2,12 +2,17 @@
 
 Visor nacional de riesgo hídrico por departamento. Integra datos públicos de
 terreno, hidrografía, cobertura del suelo, población y lluvia en un índice
-orientativo y explicable, calculado para los 527 departamentos continentales
+orientativo y explicable, calculado para los 529 departamentos continentales
 e insulares del país.
 
 > Proyecto personal y académico (TUSIGyT). **No es un sitio oficial** ni está
 > afiliado al IGN, SMN, INA ni a ningún organismo público, y **no reemplaza**
 > sus alertas. Uso no comercial. Ver [`docs/limitations.md`](docs/limitations.md).
+
+![Visor de HydroRisk: Argentina por departamento con la capa de susceptibilidad El Niño 2026-27, panel de capas, escala y rótulo con fuentes y SRC](docs/img/visor.png)
+
+_El visor corriendo en local. El índice en vivo necesita el backend conectado; sin él se
+muestran las capas que no dependen de la lluvia._
 
 ## Qué calcula
 
@@ -88,6 +93,12 @@ pipeline se conectan directo a Postgres. `.env` no se versiona.
 
 Los datos crudos no están en el repositorio (`data/` no se versiona); lo
 publicado son valores derivados por departamento.
+
+## Licencia
+
+El código es MIT: ver [LICENSE](LICENSE). Los datos derivados que se publican mantienen
+las condiciones de sus fuentes (ver arriba), varias de ellas de uso no comercial, así que
+la licencia del código no las habilita para uso comercial.
 
 ## Documentación
 
